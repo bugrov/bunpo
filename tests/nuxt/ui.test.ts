@@ -1,7 +1,34 @@
-import { mountSuspended } from '@nuxt/test-utils/runtime';
-import { describe, expect, it } from 'vitest';
-import { UiBadge, UiButton, UiCard, UiField, UiInput, UiLabel, UiRuby } from '#components';
+import { mockNuxtImport, mountSuspended } from '@nuxt/test-utils/runtime';
+import { describe, expect, it, vi } from 'vitest';
+import { nextTick, ref } from 'vue';
+import { HomePage, UiBadge, UiButton, UiCard, UiField, UiInput, UiLabel, UiRuby } from '#components';
 import { useFurigana } from '~/composables/useFurigana';
+
+const { mockSession } = vi.hoisted(() => ({
+  mockSession: vi.fn(() => ({
+    ready: { value: false },
+    loggedIn: { value: false },
+    fetch: () => Promise.resolve(),
+  })),
+}));
+mockNuxtImport('useUserSession', () => mockSession);
+
+describe('HomePage', () => {
+  it('не показывает гостевые ссылки, пока сессия не готова', async () => {
+    const ready = ref(false);
+    const loggedIn = ref(false);
+    mockSession.mockReturnValue({ ready, loggedIn, fetch: () => Promise.resolve() });
+    const wrapper = await mountSuspended(HomePage);
+
+    expect(wrapper.findAll('a')).toHaveLength(0);
+
+    loggedIn.value = true;
+    ready.value = true;
+    await nextTick();
+
+    expect(wrapper.findAll('a').map((link) => link.attributes('href'))).toEqual(['/today']);
+  });
+});
 
 describe('UiButton', () => {
   it('рендерит слот и по умолчанию primary / md / type=button', async () => {

@@ -1,18 +1,21 @@
 <script setup lang="ts">
+import { NuxtLink } from '#components';
 import type { UiButtonProps } from './types';
 
 const { variant = 'primary', size = 'md', type = 'button' } = defineProps<UiButtonProps>();
 </script>
 
 <template>
-  <button
+  <component
+    :is="to ? NuxtLink : 'button'"
     class="ui-button"
     :class="[`ui-button--${variant}`, `ui-button--${size}`]"
-    :type="type"
-    :disabled="disabled"
+    :to="to"
+    :type="to ? undefined : type"
+    :disabled="to ? undefined : disabled"
   >
     <slot />
-  </button>
+  </component>
 </template>
 
 <style lang="scss" scoped>

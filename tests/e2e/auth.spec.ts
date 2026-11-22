@@ -24,7 +24,7 @@ test.describe('закрытые страницы без базы', () => {
 
   test('публичные страницы доступны гостю и не уводят на вход', async ({ page }) => {
     const pages: [string, string][] = [
-      ['/', 'Bunpo'],
+      ['/', '一日一歩。'],
       ['/login', 'Вход'],
       ['/register', 'Регистрация'],
     ];
@@ -35,6 +35,34 @@ test.describe('закрытые страницы без базы', () => {
       await expect(page.getByRole('heading', { name: heading })).toBeVisible();
       expect(new URL(page.url()).pathname).toBe(path);
     }
+  });
+
+  test('главная предлагает гостю вход и регистрацию', async ({ page }) => {
+    await page.goto('/');
+
+    const login = page.getByRole('link', { name: 'Войти' });
+    const registerLink = page.getByRole('link', { name: 'Зарегистрироваться' });
+    await expect(login).toHaveAttribute('href', '/login');
+    await expect(registerLink).toHaveAttribute('href', '/register');
+    await expect(page.getByRole('link', { name: 'Начать обучение' })).toHaveCount(0);
+    await login.press('Enter');
+    await expect(page).toHaveURL(/\/login$/);
+  });
+
+  test('главная предлагает авторизованному пользователю начать обучение', async ({ page }) => {
+    await page.route('**/api/_auth/session', (route) => route.fulfill({
+      json: { user: { id: 'test-user', displayName: 'Ученик' } },
+    }));
+    await page.route('**/api/grammar', (route) => route.fulfill({ json: [] }));
+
+    await page.goto('/');
+
+    const start = page.getByRole('link', { name: 'Начать обучение' });
+    await expect(start).toHaveAttribute('href', '/today');
+    await expect(page.getByRole('link', { name: 'Зарегистрироваться' })).toHaveCount(0);
+    await start.click();
+    await expect(page).toHaveURL(/\/today$/);
+    await expect(page.getByRole('heading', { name: 'おかえりなさい！' })).toBeVisible();
   });
 
   test('вход и регистрация принимают только JSON (защита от CSRF)', async ({ request }) => {
@@ -63,10 +91,10 @@ test.describe('авторизация с базой', () => {
       await register(page, email);
 
       await expect(page).toHaveURL(/\/today$/);
-      await expect(page.getByText('Привет, Саня')).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'おかえりなさい！' })).toBeVisible();
 
       await page.reload();
-      await expect(page.getByText('Привет, Саня')).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'おかえりなさい！' })).toBeVisible();
 
       await page.getByRole('button', { name: 'Выйти' }).click();
       await expect(page).toHaveURL(/\/login$/);

@@ -19,6 +19,7 @@
     "db:migrate": "drizzle-kit migrate"
   },
   "dependencies": {
+    "@lucide/vue": "^1.77.0",
     "@neondatabase/serverless": "^1.2.0",
     "@vueuse/core": "^15.0.0",
     "class-variance-authority": "^0.7.1",

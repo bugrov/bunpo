@@ -34,14 +34,20 @@ test('с экрана «Сегодня» можно открыть урок, п�
   await page.route('**/api/grammar/n5-wa-desu', (route) => route.fulfill({ json: point }));
 
   await page.goto('/today');
-  await expect(page.getByText('Привет, Ученик')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'おかえりなさい！' })).toBeVisible();
   await page.getByRole('link', { name: /学生/ }).click();
   await expect(page).toHaveURL(/\/lesson\/n5-wa-desu$/);
   await expect(page.getByRole('heading', { name: 'Объяснение' })).toBeVisible();
 
   const title = page.getByRole('heading', { level: 1 });
   await expect(title.locator('rt')).toHaveText('がくせい');
-  await page.getByRole('button', { name: /Фуригана/ }).click();
+  const furiganaToggle = page.getByRole('button', { name: /Фуригана/ });
+  await expect(furiganaToggle).toHaveAttribute('aria-pressed', 'true');
+  await furiganaToggle.press('Space');
+  await expect(furiganaToggle).toHaveAttribute('aria-pressed', 'false');
+  await expect(title.locator('rt')).toHaveCount(0);
+  await page.reload();
+  await expect(furiganaToggle).toHaveAttribute('aria-pressed', 'false');
   await expect(title.locator('rt')).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Начать практику' }).click();
@@ -64,7 +70,28 @@ test('с экрана «Сегодня» можно открыть урок, п�
   await expect(page.getByRole('progressbar')).toHaveAttribute('value', '0');
   await expect(page.getByRole('button', { name: 'Показать правило' })).toHaveAttribute('aria-expanded', 'false');
   await page.getByRole('link', { name: 'Все темы' }).click();
-  await expect(page.getByRole('heading', { name: 'Сегодня' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'おかえりなさい！' })).toBeVisible();
+});
+
+test('кнопка выхода очищает сессию и переводит на вход', async ({ page }) => {
+  let loggedIn = true;
+  await page.route('**/api/_auth/session', (route) => {
+    if (route.request().method() === 'DELETE') {
+      loggedIn = false;
+
+      return route.fulfill({ json: {} });
+    }
+
+    return route.fulfill({ json: loggedIn ? { user: { id: 'test-user', displayName: 'Ученик' } } : {} });
+  });
+  await page.route('**/api/grammar', (route) => route.fulfill({ json: [] }));
+  await page.goto('/today');
+
+  await page.getByRole('button', { name: 'Выйти' }).press('Enter');
+  await expect(page).toHaveURL(/\/login$/);
+  expect(loggedIn).toBe(false);
+  await page.goto('/today');
+  await expect(page).toHaveURL(/\/login$/);
 });
 
 for (const [id, status, message] of [
