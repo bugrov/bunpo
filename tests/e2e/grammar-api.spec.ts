@@ -1,34 +1,82 @@
+import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
+import { deleteUserByEmail, hasDatabase, uniqueEmail } from './helpers/users';
 
-test('GET /api/grammar возвращает краткий список без тяжёлых полей', async ({ request }) => {
-  const response = await request.get('/api/grammar');
-  const list = (await response.json()) as Record<string, unknown>[];
+const grammarList = '/api/grammar';
+const grammarPoint = '/api/grammar/n5-wa-desu';
+const unknownPoint = '/api/grammar/n5-net-takogo';
+const invalidPoint = '/api/grammar/Bad_Id';
 
-  expect(response.status()).toBe(200);
-  expect(list.length).toBeGreaterThanOrEqual(3);
-  expect(list[0]).toEqual(
-    expect.objectContaining({ id: expect.any(String), level: expect.any(String), title: expect.any(String) }),
-  );
-  expect(list[0]).not.toHaveProperty('exercises');
+test('Vite не отдаёт исходники учебных материалов напрямую', async ({ request }) => {
+  for (const path of ['grammar/n5/n5-wa-desu.yaml', 'curriculum.yaml']) {
+    const file = fileURLToPath(new URL(`../../content/${path}`, import.meta.url)).replaceAll('\\', '/');
+    const response = await request.get(`/_nuxt/@fs/${encodeURI(file)}`);
+
+    expect(response.status()).toBe(403);
+  }
 });
 
-test('список отсортирован от простых уровней к сложным, затем по id', async ({ request }) => {
-  const list = (await (await request.get('/api/grammar')).json()) as { id: string; level: string }[];
-  const levels = list.map((item) => item.level);
+test('API грамматики отклоняет гостя до выдачи данных и проверки ID', async ({ request }) => {
+  const errors = [];
 
-  expect(levels).toEqual([...levels].sort((a, b) => b.localeCompare(a)));
-  expect(list.map((item) => item.id).slice(0, 2)).toEqual(['n5-te-kudasai', 'n5-wa-desu']);
+  for (const path of [grammarList, grammarPoint, unknownPoint, invalidPoint]) {
+    const response = await request.get(path);
+
+    expect(response.status()).toBe(401);
+    expect(response.headers()['cache-control']).toContain('no-store');
+    const body = (await response.json()) as { message?: string; statusMessage?: string; stack?: unknown; data?: unknown };
+
+    expect(body).not.toHaveProperty('data');
+    expect(body).not.toHaveProperty('stack');
+    errors.push(body.message ?? body.statusMessage);
+  }
+
+  expect(new Set(errors).size).toBe(1);
 });
 
-test('GET /api/grammar/:id возвращает полный пункт', async ({ request }) => {
-  const response = await request.get('/api/grammar/n5-wa-desu');
-  const point = (await response.json()) as Record<string, unknown>;
+test('с действующей сессией API возвращает грамматику без общего кэша', async ({ request, playwright, baseURL }) => {
+  test.skip(!hasDatabase, 'нужна подтверждённая тестовая база');
+  const email = uniqueEmail();
+  const guest = await playwright.request.newContext({ baseURL });
 
-  expect(response.status()).toBe(200);
-  expect(point).toEqual(expect.objectContaining({ id: 'n5-wa-desu', exercises: expect.any(Array) }));
-});
+  try {
+    const registration = await request.post('/api/auth/register', {
+      data: { email, password: 'correct-horse-battery', displayName: 'Ученик' },
+    });
+    expect(registration.ok()).toBe(true);
 
-test('неизвестный id даёт 404, некорректный формат id даёт 400', async ({ request }) => {
-  expect((await request.get('/api/grammar/n5-net-takogo')).status()).toBe(404);
-  expect((await request.get('/api/grammar/Bad_Id')).status()).toBe(400);
+    const response = await request.get(grammarList);
+    expect(response.status()).toBe(200);
+    expect(response.headers()['cache-control']).toBe('private, no-store');
+    const list = (await response.json()) as { id: string; level: string; title: string }[];
+    expect(list.length).toBeGreaterThanOrEqual(3);
+    expect(list[0]).toEqual(
+      expect.objectContaining({ id: expect.any(String), level: expect.any(String), title: expect.any(String) }),
+    );
+    expect(list[0]).not.toHaveProperty('exercises');
+    const levels = list.map((item) => item.level);
+    expect(levels).toEqual([...levels].sort((a, b) => b.localeCompare(a)));
+    expect(list.map((item) => item.id).slice(0, 2)).toEqual(['n5-te-kudasai', 'n5-wa-desu']);
+
+    const point = await request.get(grammarPoint);
+    expect(point.status()).toBe(200);
+    expect(point.headers()['cache-control']).toBe('private, no-store');
+    expect(await point.json()).toEqual(expect.objectContaining({ id: 'n5-wa-desu', exercises: expect.any(Array) }));
+
+    for (const [path, status] of [[unknownPoint, 404], [invalidPoint, 400]] as const) {
+      const error = await request.get(path);
+      expect(error.status()).toBe(status);
+      expect(error.headers()['cache-control']).toContain('no-store');
+      const body: unknown = await error.json();
+      expect(body).not.toHaveProperty('stack');
+      expect(body).not.toHaveProperty('data');
+    }
+
+    for (const path of [grammarList, grammarPoint]) {
+      expect((await guest.get(path)).status()).toBe(401);
+    }
+  } finally {
+    await guest.dispose();
+    await deleteUserByEmail(email);
+  }
 });

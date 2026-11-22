@@ -34,6 +34,14 @@ export default defineNuxtConfig({
     // Контент грамматики читается сервером через useStorage('assets:content').
     serverAssets: [{ baseName: 'content', dir: fileURLToPath(new URL('./content', import.meta.url)) }],
   },
+  $development: {
+    hooks: {
+      'vite:extend': ({ config }) => {
+        // Дополняем стандартные запреты Vite. YAML выдаёт только Nitro после проверки сессии.
+        config.server?.fs?.deny?.push('**/content/**');
+      },
+    },
+  },
   $production: {
     hooks: {
       'pages:extend': removeDevOnlyPages,

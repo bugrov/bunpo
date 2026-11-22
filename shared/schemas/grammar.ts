@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { normalizeAnswer } from '../utils/answer';
+import { BLANK_SOURCE, parseCloze } from '../utils/cloze';
 import { FURIGANA_SOURCE } from '../utils/furigana';
 
 export const LEVELS = ['n5', 'n4', 'n3', 'n2', 'n1'] as const;
@@ -6,8 +8,7 @@ export const REGISTERS = ['neutral', 'polite', 'casual', 'slang', 'written'] as 
 export const STATUSES = ['draft', 'reviewed'] as const;
 
 const FURIGANA = new RegExp(FURIGANA_SOURCE, 'g');
-// {{ответ|вариант}}: пропуск в упражнении, после первого значения идут допустимые альтернативы.
-const BLANK = /\{\{[^{}|]+(?:\|[^{}|]+)*\}\}/g;
+const BLANK = new RegExp(BLANK_SOURCE, 'g');
 
 const hasNoStrayBraces = (text: string): boolean => {
   return !/[{}]/.test(text);
@@ -46,7 +47,11 @@ const clozeSchema = z.object({
   type: z.literal('cloze'),
   text: plainText
     .refine((text) => new RegExp(BLANK.source).test(text), 'Нужен хотя бы один пропуск {{ответ|вариант}}')
-    .refine((text) => hasValidFurigana(text.replace(BLANK, '')), FURIGANA_MESSAGE),
+    .refine((text) => hasValidFurigana(text.replace(BLANK, '')), FURIGANA_MESSAGE)
+    .refine(
+      (text) => parseCloze(text).every((segment) => segment.kind === 'text' || segment.answers.every((answer) => normalizeAnswer(answer) !== '')),
+      'Все варианты ответа для пропуска должны быть непустыми',
+    ),
   translation: plainText,
 });
 
@@ -99,7 +104,8 @@ export const grammarPointSchema = z
     pitfalls: z.array(plainText).default([]),
     related: z.array(grammarIdSchema).default([]),
     prerequisites: z.array(grammarIdSchema).default([]),
-    exercises: z.array(exerciseSchema).min(4),
+    // Пул упражнений темы: из него берутся мини-тест, повторные прохождения и повторения.
+    exercises: z.array(exerciseSchema).min(6),
   })
   .refine((point) => point.id.startsWith(`${point.level}-`), {
     message: 'id должен начинаться с уровня, например n5-...',

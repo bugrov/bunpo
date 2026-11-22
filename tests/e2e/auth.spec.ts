@@ -13,12 +13,14 @@ const register = async (page: Page, email: string, name = 'Саня'): Promise<v
 };
 
 test.describe('закрытые страницы без базы', () => {
-  test('гость на закрытой странице уходит на вход', async ({ page }) => {
-    await page.goto('/today');
+  for (const path of ['/today', '/lesson/n5-wa-desu']) {
+    test(`гость на ${path} уходит на вход`, async ({ page }) => {
+      await page.goto(path);
 
-    await expect(page).toHaveURL(/\/login$/);
-    await expect(page.getByRole('heading', { name: 'Вход' })).toBeVisible();
-  });
+      await expect(page).toHaveURL(/\/login$/);
+      await expect(page.getByRole('heading', { name: 'Вход' })).toBeVisible();
+    });
+  }
 
   test('публичные страницы доступны гостю и не уводят на вход', async ({ page }) => {
     const pages: [string, string][] = [

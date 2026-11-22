@@ -27,7 +27,7 @@ const readGrammarPoints = async (): Promise<GrammarPoint[]> => {
   return points;
 };
 
-// Контент публичный и неизменяемый в рантайме, поэтому в production читаем один раз; в dev перечитываем, чтобы видеть правки.
+// Кэшируем разобранные YAML в production. Проверка сессии и выдача ответа остаются в обработчиках.
 export const loadGrammarPoints = (): Promise<GrammarPoint[]> => {
   if (import.meta.dev) {
     return readGrammarPoints();

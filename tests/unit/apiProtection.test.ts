@@ -16,15 +16,7 @@ const files = listFiles(apiDir).map((path) => relative(apiDir, path).replaceAll(
 const source = (file: string): string => readFileSync(join(apiDir, file), 'utf-8');
 
 // Эндпоинты без требования сессии. Любой новый эндпоинт, которого здесь нет, обязан вызывать requireUserSession.
-const PUBLIC_ENDPOINTS = [
-  'auth/register.post.ts',
-  'auth/login.post.ts',
-  'grammar/index.get.ts',
-  'grammar/[id].get.ts',
-];
-// Публичный контент, который кэшируется общим кэшем: такие обработчики не имеют права читать сессию и куки.
-const CACHED_ENDPOINTS = ['grammar/index.get.ts', 'grammar/[id].get.ts'];
-const SESSION_OR_COOKIE_API = /getUserSession|requireUserSession|setUserSession|getCookie|parseCookies|getHeader\(/;
+const PUBLIC_ENDPOINTS = ['auth/register.post.ts', 'auth/login.post.ts'];
 
 describe('защита API', () => {
   it('в списке публичных нет несуществующих файлов', () => {
@@ -39,19 +31,6 @@ describe('защита API', () => {
     }
   });
 
-  it('кэшируемые обработчики используют defineCachedEventHandler и не читают сессию и куки', () => {
-    for (const file of CACHED_ENDPOINTS) {
-      expect(source(file), `${file} должен быть defineCachedEventHandler`).toContain('defineCachedEventHandler(');
-      expect(source(file), `${file} не должен трогать сессию и куки`).not.toMatch(SESSION_OR_COOKIE_API);
-    }
-  });
-
-  it('кэшируемые обработчики задают свой getKey, не зависящий от строки запроса', () => {
-    for (const file of CACHED_ENDPOINTS) {
-      expect(source(file), `${file}: нужен getKey (иначе ключ кэша включает query и растёт от ?x=1, ?x=2)`).toContain('getKey:');
-    }
-  });
-
   it('тело мутирующих запросов читается только как JSON через readValidatedJsonBody', () => {
     const mutating = files.filter((file) => /\.(post|put|patch|delete)\.ts$/.test(file));
 
@@ -62,8 +41,8 @@ describe('защита API', () => {
     }
   });
 
-  it('defineCachedEventHandler встречается только в списке кэшируемых', () => {
-    for (const file of files.filter((item) => !CACHED_ENDPOINTS.includes(item))) {
+  it('эндпоинты не кэшируют готовые ответы общим кэшем', () => {
+    for (const file of files) {
       expect(source(file), `${file} не должен кэшироваться общим кэшем`).not.toContain('defineCachedEventHandler(');
     }
   });

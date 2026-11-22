@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { checkExercise } from '../../shared/utils/answer';
 import { parseGrammarYaml } from '../../shared/utils/grammarYaml';
 import type { GrammarPoint } from '../../shared/types';
 
@@ -52,6 +53,15 @@ describe('контент грамматики', () => {
 
   it('id уникальны', () => {
     expect(ids.size).toBe(points.length);
+  });
+
+  it.each([
+    ['n5-wa-desu', 'Я не японец.', 'わたしはにほんじんではありません'],
+    ['n5-wa-desu', 'Это ручка.', 'これはぺんです'],
+    ['n4-chau', 'Эту книгу я уже прочитал(а). (разг.)', 'このほんもうよんじゃった'],
+  ])('«%s» принимает ответ каной на «%s»', (id, prompt, text) => {
+    const exercise = points.find((point) => point.id === id)?.exercises.find((item) => item.type === 'translate' && item.prompt === prompt);
+    expect(exercise && checkExercise(exercise, { type: 'translate', text })).toBe(true);
   });
 
   it.each(loaded.map((item) => [basename(item.file), item] as const))('%s: имя файла и папка соответствуют id и уровню', (_name, item) => {

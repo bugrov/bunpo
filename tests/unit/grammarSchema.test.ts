@@ -8,12 +8,14 @@ const dialogue = {
     { speaker: 'B', jp: '{本|ほん}です。', ru: 'Книга.' },
   ],
 };
-const exercises = [
+const baseExercises = [
   { type: 'choice', prompt: 'わたし＿学生です。', options: ['は', 'を'], answerIndex: 0 },
   { type: 'cloze', text: 'これは{{ほん|本}}です。', translation: 'Это книга.' },
   { type: 'reorder', words: ['これは', '本', 'です'], translation: 'Это книга.' },
   { type: 'translate', prompt: 'Это книга.', answers: ['これは本です。'] },
 ];
+// В пуле темы минимум 6 упражнений (для повторных прохождений и повторений).
+const exercises = [...baseExercises, ...baseExercises.slice(0, 2)];
 const validPoint = {
   id: 'n5-test',
   level: 'n5',
@@ -46,7 +48,7 @@ describe('grammarPointSchema', () => {
     ['меньше 4 примеров', { examples: [example] }],
     ['больше 6 примеров', { examples: Array.from({ length: 7 }, () => example) }],
     ['нет диалогов', { dialogues: [] }],
-    ['меньше 4 упражнений', { exercises: exercises.slice(0, 3) }],
+    ['меньше 6 упражнений', { exercises: exercises.slice(0, 5) }],
     ['пустой formation', { formation: [] }],
   ])('отклоняет: %s', (_name, patch) => {
     expect(grammarPointSchema.safeParse({ ...validPoint, ...patch }).success).toBe(false);
@@ -94,6 +96,10 @@ describe('exerciseSchema', () => {
     const text = '{私|わたし}は{{学生|がくせい}}です。';
 
     expect(exerciseSchema.safeParse({ type: 'cloze', text, translation: 'x' }).success).toBe(true);
+  });
+
+  it.each(['これは{{ }}です。', 'これは{{。|、}}です。', '{{本}}{{ }}', '{{。|本}}', '{{本| }}'])('cloze: отклоняет пустые ответы в «%s»', (text) => {
+    expect(exerciseSchema.safeParse({ type: 'cloze', text, translation: 'x' }).success).toBe(false);
   });
 
   it('reorder: слова без разметки, минимум два', () => {
