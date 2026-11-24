@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { ArrowLeft } from '@lucide/vue';
 import { ROUTE } from '#shared/routes';
-import type { GrammarPoint } from '#shared/types';
+import type { GrammarTheory } from '#shared/types';
 
 const route = useRoute();
 const id = computed(() => String(route.params.id));
-const { data, status, error } = useFetch<GrammarPoint>(
+const { data, status, error } = useFetch<GrammarTheory>(
   () => `/api/grammar/${encodeURIComponent(id.value)}`,
   { key: () => `grammar:${id.value}`, lazy: true },
 );
@@ -27,7 +27,7 @@ const errorMessage = computed(() => {
     <header class="lesson-page__header">
       <NuxtLink
         class="lesson-page__back"
-        :to="{ name: ROUTE.today }"
+        :to="{ name: ROUTE.grammar }"
       >
         <ArrowLeft
           :size="16"
@@ -65,6 +65,14 @@ const errorMessage = computed(() => {
 </template>
 
 <style lang="scss" scoped>
+:global(html:has(.lesson-page)) {
+  scrollbar-width: none;
+}
+
+:global(html:has(.lesson-page)::-webkit-scrollbar) {
+  display: none;
+}
+
 .lesson-page {
   @apply mx-auto flex min-h-dvh max-w-3xl flex-col gap-6 px-4 py-6 md:px-8 lg:px-12 lg:py-10;
 

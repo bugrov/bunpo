@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { shuffle } from '#shared/utils/random';
 import type { ExerciseAnswer } from '#shared/types';
 import type { ExerciseReorderProps } from './types';
 
@@ -9,14 +8,7 @@ const answer = defineModel<ExerciseAnswer | undefined>('answer');
 // Слово хранится с номером: одинаковые слова в предложении различаются.
 const tokens = props.exercise.words.map((word, id) => ({ id, word }));
 
-// Перемешиваем так, чтобы порядок не совпал с правильным.
-const scramble = () => {
-  const mixed = shuffle(tokens);
-
-  return mixed.length > 1 && mixed.every((token, index) => token.id === index) ? [...mixed.slice(1), ...mixed.slice(0, 1)] : mixed;
-};
-
-const pool = ref(scramble());
+const pool = ref(tokens);
 const placed = ref<typeof tokens>([]);
 
 const sync = () => {
@@ -26,7 +18,7 @@ const sync = () => {
 const place = (id: number) => {
   const token = pool.value.find((item) => item.id === id);
 
-  if (token && !props.revealed) {
+  if (token && !props.locked) {
     pool.value = pool.value.filter((item) => item.id !== id);
     placed.value = [...placed.value, token];
     sync();
@@ -36,7 +28,7 @@ const place = (id: number) => {
 const unplace = (id: number) => {
   const token = placed.value.find((item) => item.id === id);
 
-  if (token && !props.revealed) {
+  if (token && !props.locked) {
     placed.value = placed.value.filter((item) => item.id !== id);
     pool.value = [...pool.value, token];
     sync();
@@ -52,9 +44,7 @@ const unplace = (id: number) => {
     <legend class="exercise-reorder__prompt">
       Соберите предложение
     </legend>
-    <p class="exercise-reorder__translation">
-      {{ exercise.translation }}
-    </p>
+    <ExerciseText :text="exercise.translation" />
     <div
       aria-label="Ваш ответ"
       class="exercise-reorder__answer"
@@ -64,7 +54,7 @@ const unplace = (id: number) => {
         v-for="token in placed"
         :key="token.id"
         class="exercise-reorder__word exercise-reorder__word--placed"
-        :disabled="revealed"
+        :disabled="locked"
         type="button"
         @click="unplace(token.id)"
       >
@@ -80,7 +70,7 @@ const unplace = (id: number) => {
         v-for="token in pool"
         :key="token.id"
         class="exercise-reorder__word"
-        :disabled="revealed"
+        :disabled="locked"
         type="button"
         @click="place(token.id)"
       >
@@ -96,10 +86,6 @@ const unplace = (id: number) => {
 
   &__prompt {
     @apply mb-1 text-xl font-semibold;
-  }
-
-  &__translation {
-    @apply text-sm text-muted-foreground;
   }
 
   &__answer {

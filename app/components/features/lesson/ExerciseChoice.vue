@@ -10,7 +10,7 @@ const options = shuffle(props.exercise.options.map((text, index) => ({ text, ind
 const selected = computed(() => (answer.value?.type === 'choice' ? answer.value.index : undefined));
 
 const select = (index: number) => {
-  if (!props.revealed) {
+  if (!props.locked) {
     answer.value = { type: 'choice', index };
   }
 };
@@ -21,9 +21,10 @@ const select = (index: number) => {
     class="exercise-choice"
     data-exercise-type="choice"
   >
-    <legend class="exercise-choice__prompt">
-      <UiRuby :text="exercise.prompt" />
-    </legend>
+    <ExerciseText
+      :text="exercise.prompt"
+      kind="choice"
+    />
     <div class="exercise-choice__options">
       <button
         v-for="{ text, index } in options"
@@ -31,11 +32,11 @@ const select = (index: number) => {
         :aria-pressed="selected === index"
         class="exercise-choice__option"
         :class="{
-          'exercise-choice__option--selected': selected === index && !revealed,
-          'exercise-choice__option--correct': revealed && index === exercise.answerIndex,
-          'exercise-choice__option--wrong': revealed && selected === index && index !== exercise.answerIndex,
+          'exercise-choice__option--selected': selected === index && correctOptionIndex === undefined,
+          'exercise-choice__option--correct': index === correctOptionIndex,
+          'exercise-choice__option--wrong': correctOptionIndex !== undefined && selected === index && index !== correctOptionIndex,
         }"
-        :disabled="revealed"
+        :disabled="locked"
         type="button"
         @click="select(index)"
       >
@@ -48,10 +49,6 @@ const select = (index: number) => {
 <style lang="scss" scoped>
 .exercise-choice {
   @apply flex flex-col gap-4;
-
-  &__prompt {
-    @apply mb-1 text-xl font-semibold;
-  }
 
   &__options {
     @apply grid grid-cols-1 gap-3 md:grid-cols-2;

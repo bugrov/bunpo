@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { parseCloze } from '#shared/utils/cloze';
 import type { ExerciseAnswer } from '#shared/types';
 import type { ExerciseClozeProps } from './types';
 
@@ -10,7 +9,7 @@ const answer = defineModel<ExerciseAnswer | undefined>('answer');
 const parts = computed(() => {
   let blankIndex = -1;
 
-  return parseCloze(props.exercise.text).map((segment) => {
+  return props.exercise.segments.map((segment) => {
     if (segment.kind === 'blank') {
       blankIndex += 1;
     }
@@ -52,13 +51,11 @@ watch(
           v-model="inputs[part.blankIndex]"
           :aria-label="`Пропуск ${part.blankIndex + 1}`"
           class="exercise-cloze__blank"
-          :readonly="revealed"
+          :readonly="locked"
         />
       </template>
     </p>
-    <p class="exercise-cloze__translation">
-      {{ exercise.translation }}
-    </p>
+    <ExerciseText :text="exercise.translation" />
   </fieldset>
 </template>
 
@@ -76,10 +73,6 @@ watch(
 
   &__blank {
     @apply max-w-40;
-  }
-
-  &__translation {
-    @apply text-sm text-muted-foreground;
   }
 }
 </style>

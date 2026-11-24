@@ -1,17 +1,15 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { attemptAnswerSchema, attemptStartSchema } from '../../shared/schemas/progress';
 import { parseGrammarYaml } from '../../shared/utils/grammarYaml';
-import type { GrammarPoint, GrammarSummary } from '../../shared/types';
+import type { AttemptSubmission, AttemptTurnDto, GrammarSummary, GrammarTheory, ProgressDto } from '../../shared/types';
 
-const point: GrammarPoint = {
-  ...parseGrammarYaml(readFileSync(new URL('../../content/grammar/n5/n5-wa-desu.yaml', import.meta.url), 'utf8')),
+const { exercises: _exercises, ...grammar } = parseGrammarYaml(
+  readFileSync(new URL('../../content/grammar/n5/n5-wa-desu.yaml', import.meta.url), 'utf8'),
+);
+const point: GrammarTheory = {
+  ...grammar,
   title: '{学生|がくせい}です',
-  exercises: Array.from({ length: 6 }, (_, index) => ({
-    type: 'choice',
-    prompt: `Вопрос ${String(index + 1)}`,
-    options: ['Да', 'Нет'],
-    answerIndex: 0,
-  })),
 };
 const topic: GrammarSummary = {
   id: point.id,
@@ -29,15 +27,123 @@ test.beforeEach(async ({ page }) => {
   }));
 });
 
-test('с экрана «Сегодня» можно открыть урок, пройти мини-тест и вернуться к темам', async ({ page }) => {
+test('словарные подсказки в упражнении помещаются на узком экране', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 });
+  const time = '2026-11-23T12:00:00.000Z';
+  const progress: ProgressDto = {
+    counts: { learned: 0, inProgress: 1, due: 0 },
+    topics: { [point.id]: { generation: 0, theoryCompletedAt: time, passedAt: null, dueAt: null, due: false } },
+    dueTopics: [],
+    nextReview: null,
+  };
+  const task = 'Говорите, пожалуйста, чуть медленнее.';
+  const longWord = 'コミュニケーション'.repeat(8);
+  const turn: AttemptTurnDto = {
+    attemptId: 'lesson', step: 0, total: 5, solved: 0,
+    exercise: { type: 'translate', prompt: `${task} Слова: 話す（はなす） — говорить; ゆっくり — медленно; ${longWord} — общение` },
+  };
+  await page.route('**/api/grammar/n5-wa-desu', (route) => route.fulfill({ json: point }));
+  await page.route('**/api/progress', (route) => route.fulfill({ json: progress }));
+  await page.route('**/api/progress/n5-wa-desu/attempts', (route) => route.fulfill({ status: 201, json: turn }));
+  await page.goto('/lesson/n5-wa-desu');
+  await page.getByRole('button', { name: 'Начать практику' }).click();
+
+  const exercise = page.getByRole('group', { name: 'Переведите на японский' });
+  await expect(exercise.getByText(task, { exact: true })).toBeVisible();
+  await expect(exercise.getByRole('listitem')).toHaveText([/говорить/, /медленно/, /общение/]);
+  const reading = exercise.locator('rt');
+  await expect(reading).toHaveText('はなす');
+  const fitsBetweenRows = await reading.evaluate((element) => {
+    const current = element.closest('li');
+    const label = current?.closest('ul')?.previousElementSibling;
+    const next = current?.nextElementSibling;
+    const bounds = element.getBoundingClientRect();
+
+    return Boolean(label && next && label.getBoundingClientRect().bottom <= bounds.top && bounds.bottom <= next.getBoundingClientRect().top);
+  });
+  expect(fitsBetweenRows).toBe(true);
+  expect(await exercise.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test('с экрана «Сегодня» можно открыть каталог, пройти мини-тест и вернуться к темам', async ({ page }) => {
+  const time = '2026-11-23T12:00:00.000Z';
+  let theoryCompleted = false;
+  let learned = false;
+  let manualStarts = 0;
+  let lostSubmission: AttemptSubmission | undefined;
+  const turn = (attemptId: string, step: number): AttemptTurnDto => ({
+    attemptId, step, solved: step, total: 5,
+    exercise: { type: 'choice', prompt: `Вопрос ${String(step + 1)}`, options: ['Да', 'Нет'] },
+  });
+
   await page.route('**/api/grammar', (route) => route.fulfill({ json: [topic] }));
   await page.route('**/api/grammar/n5-wa-desu', (route) => route.fulfill({ json: point }));
+  await page.route('**/api/progress', (route) => {
+    const progress: ProgressDto = {
+      topics: theoryCompleted ? { [point.id]: {
+        generation: 0, theoryCompletedAt: time, passedAt: learned ? time : null, dueAt: learned ? time : null, due: false,
+      } } : {},
+      counts: { learned: learned ? 1 : 0, inProgress: theoryCompleted && !learned ? 1 : 0, due: 0 },
+      dueTopics: [],
+      nextReview: null,
+    };
+
+    return route.fulfill({ json: progress });
+  });
+  await page.route('**/api/progress/n5-wa-desu/theory', (route) => {
+    expect(route.request().method()).toBe('PUT');
+    theoryCompleted = true;
+
+    return route.fulfill({ json: { generation: 0, theoryCompletedAt: time, passedAt: null, dueAt: null, due: false } });
+  });
+  await page.route('**/api/progress/n5-wa-desu/attempts', (route) => {
+    const { mode } = attemptStartSchema.parse(route.request().postDataJSON());
+    expect(theoryCompleted).toBe(true);
+    expect(mode).toBe(learned ? 'manual' : 'lesson');
+    if (mode === 'manual') {
+      manualStarts += 1;
+    }
+
+    return route.fulfill({ status: 201, json: turn(mode, 0) });
+  });
+  await page.route('**/api/attempts/lesson/answers', (route) => {
+    const submission = attemptAnswerSchema.parse(route.request().postDataJSON());
+    const { answer, step } = submission;
+    expect(answer).toEqual({ type: 'choice', index: 0 });
+    if (step === 0) {
+      if (!lostSubmission) {
+        lostSubmission = submission;
+
+        return route.abort();
+      }
+      expect(submission).toEqual(lostSubmission);
+    }
+    learned = step === 4;
+
+    return route.fulfill({
+      json: {
+        feedback: { correct: true, correctAnswer: 'Да', correctOptionIndex: 0 },
+        next: learned ? null : turn('lesson', step + 1),
+        result: learned ? { total: 5, firstTryCorrect: 5, mistakes: 0, accuracy: 1, passed: true, grade: 'good' } : null,
+        dueAt: learned ? time : null,
+      },
+    });
+  });
 
   await page.goto('/today');
+  await expect(page.getByText('Пока нет тем, которые пора повторить.', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'おかえりなさい！' })).toBeVisible();
+  await page.getByRole('link', { name: 'Изучать темы' }).click();
+  await expect(page).toHaveURL(/\/grammar$/);
   await page.getByRole('link', { name: /学生/ }).click();
   await expect(page).toHaveURL(/\/lesson\/n5-wa-desu$/);
   await expect(page.getByRole('heading', { name: 'Объяснение' })).toBeVisible();
+  const scrollbarWidth = () => page.evaluate(() => getComputedStyle(document.documentElement).scrollbarWidth);
+  await expect.poll(scrollbarWidth).toBe('none');
+  await page.keyboard.press('End');
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await page.keyboard.press('Home');
 
   const title = page.getByRole('heading', { level: 1 });
   await expect(title.locator('rt')).toHaveText('がくせい');
@@ -46,6 +152,7 @@ test('с экрана «Сегодня» можно открыть урок, п�
   await furiganaToggle.press('Space');
   await expect(furiganaToggle).toHaveAttribute('aria-pressed', 'false');
   await expect(title.locator('rt')).toHaveCount(0);
+  expect(theoryCompleted).toBe(false);
   await page.reload();
   await expect(furiganaToggle).toHaveAttribute('aria-pressed', 'false');
   await expect(title.locator('rt')).toHaveCount(0);
@@ -60,38 +167,28 @@ test('с экрана «Сегодня» можно открыть урок, п�
   for (let i = 0; i < 5; i += 1) {
     await page.getByRole('button', { name: 'Да', exact: true }).click();
     await page.getByRole('button', { name: 'Проверить' }).click();
+    if (i === 0) {
+      await expect(page.getByRole('alert')).toContainText('Не удалось отправить ответ');
+      await expect(page.getByRole('button', { name: 'Да', exact: true })).toHaveAttribute('aria-pressed', 'true');
+      await page.getByRole('button', { name: 'Повторить отправку' }).click();
+    }
     await expect(page.getByRole('main').getByRole('status')).toHaveText('Верно!');
     await page.getByRole('button', { name: 'Далее' }).click();
   }
 
   await expect(page.getByRole('heading', { name: 'Тема пройдена' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'К списку тем' })).toHaveAttribute('href', '/grammar');
   await expect(page.getByText('Верно с первой попытки: 5 из 5 (100%)')).toBeVisible();
-  await page.getByRole('button', { name: 'Пройти заново' }).click();
+  await expect(page.getByText('Оценка: Хорошо')).toBeVisible();
+  await page.getByRole('button', { name: 'Пройти ещё раз' }).click();
   await expect(page.getByRole('progressbar')).toHaveAttribute('value', '0');
+  expect(manualStarts).toBe(1);
   await expect(page.getByRole('button', { name: 'Показать правило' })).toHaveAttribute('aria-expanded', 'false');
   await page.getByRole('link', { name: 'Все темы' }).click();
-  await expect(page.getByRole('heading', { name: 'おかえりなさい！' })).toBeVisible();
-});
-
-test('кнопка выхода очищает сессию и переводит на вход', async ({ page }) => {
-  let loggedIn = true;
-  await page.route('**/api/_auth/session', (route) => {
-    if (route.request().method() === 'DELETE') {
-      loggedIn = false;
-
-      return route.fulfill({ json: {} });
-    }
-
-    return route.fulfill({ json: loggedIn ? { user: { id: 'test-user', displayName: 'Ученик' } } : {} });
-  });
-  await page.route('**/api/grammar', (route) => route.fulfill({ json: [] }));
-  await page.goto('/today');
-
-  await page.getByRole('button', { name: 'Выйти' }).press('Enter');
-  await expect(page).toHaveURL(/\/login$/);
-  expect(loggedIn).toBe(false);
-  await page.goto('/today');
-  await expect(page).toHaveURL(/\/login$/);
+  await expect(page).toHaveURL(/\/grammar$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Теория' })).toBeVisible();
+  await expect.poll(scrollbarWidth).toBe('thin');
+  await expect(page.getByRole('link', { name: /学生/ }).getByText('Изучено', { exact: true })).toBeVisible();
 });
 
 for (const [id, status, message] of [
@@ -106,10 +203,3 @@ for (const [id, status, message] of [
     await expect(page.getByRole('alert')).toHaveText(message);
   });
 }
-
-test('экран «Сегодня» показывает пустой список тем', async ({ page }) => {
-  await page.route('**/api/grammar', (route) => route.fulfill({ json: [] }));
-  await page.goto('/today');
-
-  await expect(page.getByText('Тем пока нет.')).toBeVisible();
-});

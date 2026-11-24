@@ -5,6 +5,8 @@ export const ROUTE = {
   login: 'login',
   register: 'register',
   today: 'today',
+  grammar: 'grammar',
   lesson: 'lesson',
+  review: 'review',
   styleguide: 'styleguide',
 } as const;

@@ -1,10 +1,30 @@
 <script setup lang="ts">
-import { LogOut } from '@lucide/vue';
+import { CircleCheck, Clock, LogOut, RotateCcw } from '@lucide/vue';
+import { useEventListener } from '@vueuse/core';
 import { ROUTE } from '#shared/routes';
-import type { GrammarSummary } from '#shared/types';
+import type { ProgressDto } from '#shared/types';
 
-const { clear } = useUserSession();
-const { data: topics, status } = useFetch<GrammarSummary[]>('/api/grammar', { lazy: true });
+const { user, clear } = useUserSession();
+const key = computed(() => `today-progress:${user.value?.id ?? 'guest'}`);
+const { data: progress, status, refresh } = useFetch<ProgressDto>('/api/progress', {
+  key,
+  lazy: true,
+  retry: 0,
+  dedupe: 'defer',
+  getCachedData: () => undefined,
+});
+
+const metrics = [
+  { key: 'learned', label: 'Изучено', icon: CircleCheck },
+  { key: 'due', label: 'Повторить', icon: RotateCcw },
+  { key: 'inProgress', label: 'В процессе', icon: Clock },
+] as const;
+
+const reviewDate = new Intl.DateTimeFormat('ru-RU', { dateStyle: 'long', timeStyle: 'short' });
+
+useEventListener('focus', () => {
+  void refresh();
+});
 
 const logout = async () => {
   await clear();
@@ -39,43 +59,119 @@ const logout = async () => {
         С возвращением! Продолжим изучать японский?
       </p>
     </div>
-    <section
-      aria-labelledby="today-topics"
-      class="today-page__topics"
+    <div class="today-page__actions">
+      <UiButton :to="{ name: ROUTE.grammar }">
+        Изучать темы
+      </UiButton>
+      <UiButton
+        v-if="status === 'success' && progress?.dueTopics.length"
+        :to="{ name: ROUTE.review }"
+        variant="outline"
+      >
+        Начать повторение
+      </UiButton>
+    </div>
+    <div
+      v-if="status === 'error'"
+      class="today-page__error"
     >
-      <h2
-        id="today-topics"
-        class="today-page__heading"
-      >
-        Темы
-      </h2>
-      <p
-        v-if="status === 'error'"
-        role="alert"
-      >
-        Не удалось загрузить темы.
+      <p role="alert">
+        Не удалось загрузить прогресс.
       </p>
+      <UiButton
+        variant="outline"
+        @click="refresh()"
+      >
+        Повторить загрузку
+      </UiButton>
+    </div>
+    <p
+      v-else-if="status !== 'success'"
+      role="status"
+    >
+      Загружаем прогресс…
+    </p>
+    <template v-else-if="progress">
       <ul
-        v-else-if="topics?.length"
-        class="today-page__list"
+        aria-label="Прогресс"
+        class="today-page__metrics"
       >
         <li
-          v-for="topic in topics"
-          :key="topic.id"
+          v-for="metric in metrics"
+          :key="metric.key"
         >
-          <GrammarCard :topic="topic" />
+          <UiCard>
+            <dl class="today-page__metric">
+              <dt class="today-page__metric-label">
+                <component
+                  :is="metric.icon"
+                  :size="16"
+                  aria-hidden="true"
+                  class="today-page__metric-icon"
+                />
+                {{ metric.label }}
+              </dt>
+              <dd class="today-page__metric-value">
+                {{ progress.counts[metric.key] }}
+              </dd>
+            </dl>
+          </UiCard>
         </li>
       </ul>
-      <p v-else-if="status === 'success'">
-        Тем пока нет.
-      </p>
-      <p
-        v-else
-        role="status"
+      <section
+        aria-labelledby="today-review"
+        class="today-page__review"
       >
-        Загружаем темы…
-      </p>
-    </section>
+        <h2
+          id="today-review"
+          class="today-page__heading"
+        >
+          Повторить сейчас
+        </h2>
+        <ul
+          v-if="progress.dueTopics.length"
+          class="today-page__list"
+        >
+          <li
+            v-for="{ topic } in progress.dueTopics"
+            :key="topic.id"
+          >
+            <GrammarCard
+              :topic="topic"
+              :progress="progress.topics[topic.id]"
+            />
+          </li>
+        </ul>
+        <p
+          v-else
+          class="today-page__schedule-note"
+        >
+          Пока нет тем, которые пора повторить.
+        </p>
+      </section>
+      <section
+        v-if="progress.nextReview"
+        aria-labelledby="today-next-review"
+        class="today-page__review"
+      >
+        <h2
+          id="today-next-review"
+          class="today-page__heading"
+        >
+          Ближайшее повторение
+        </h2>
+        <GrammarCard
+          :topic="progress.nextReview.topic"
+          :progress="progress.topics[progress.nextReview.topic.id]"
+          informational
+        />
+        <p class="today-page__schedule-note">
+          <time :datetime="progress.nextReview.dueAt">
+            {{ reviewDate.format(new Date(progress.nextReview.dueAt)) }}
+          </time>
+        </p>
+      </section>
+    </template>
   </main>
 </template>
 
@@ -103,7 +199,35 @@ const logout = async () => {
     @apply text-muted-foreground;
   }
 
-  &__topics {
+  &__actions {
+    @apply flex flex-wrap items-start gap-3;
+  }
+
+  &__error {
+    @apply flex flex-col items-start gap-3;
+  }
+
+  &__metrics {
+    @apply grid w-full grid-cols-1 gap-3 md:grid-cols-3 lg:gap-4;
+  }
+
+  &__metric {
+    @apply flex items-center justify-between gap-3 md:flex-col md:items-start;
+  }
+
+  &__metric-label {
+    @apply flex items-center gap-2 text-sm font-medium text-muted-foreground;
+  }
+
+  &__metric-icon {
+    @apply shrink-0 text-primary;
+  }
+
+  &__metric-value {
+    @apply text-2xl font-bold tabular-nums md:text-3xl;
+  }
+
+  &__review {
     @apply flex w-full flex-col gap-4 pt-4;
   }
 
@@ -113,6 +237,10 @@ const logout = async () => {
 
   &__list {
     @apply flex flex-col gap-3;
+  }
+
+  &__schedule-note {
+    @apply text-muted-foreground;
   }
 }
 </style>

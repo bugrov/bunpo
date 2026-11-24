@@ -28,7 +28,9 @@ const segments = computed(() => parseFurigana(props.text));
   @apply leading-loose;
 
   &__reading {
-    @apply text-[0.55em] font-normal text-muted-foreground;
+    @apply font-normal text-muted-foreground;
+
+    font-size: var(--ui-ruby-reading-size, 0.55em);
   }
 }
 </style>

@@ -20,13 +20,14 @@ watch(text, (value) => {
     <legend class="exercise-translate__prompt">
       Переведите на японский
     </legend>
-    <p class="exercise-translate__source">
-      {{ exercise.prompt }}
-    </p>
+    <ExerciseText
+      :text="exercise.prompt"
+      kind="translate"
+    />
     <UiKanaInput
       v-model="text"
       aria-label="Ответ на японском"
-      :readonly="revealed"
+      :readonly="locked"
     />
     <p class="exercise-translate__hint">
       Можно писать кану или ромадзи: ромадзи превратится в кану.
@@ -40,10 +41,6 @@ watch(text, (value) => {
 
   &__prompt {
     @apply mb-1 text-xl font-semibold;
-  }
-
-  &__source {
-    @apply text-2xl;
   }
 
   &__hint {

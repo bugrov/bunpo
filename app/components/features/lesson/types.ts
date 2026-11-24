@@ -1,35 +1,40 @@
-import type { Exercise, GrammarPoint, LessonResult } from '#shared/types';
+import type { AttemptTurnDto, ExercisePrompt, GrammarTheory, LessonResult } from '#shared/types';
 
-export type ChoiceExercise = Extract<Exercise, { type: 'choice' }>;
-export type ClozeExercise = Extract<Exercise, { type: 'cloze' }>;
-export type ReorderExercise = Extract<Exercise, { type: 'reorder' }>;
-export type TranslateExercise = Extract<Exercise, { type: 'translate' }>;
+export type ChoiceExercise = Extract<ExercisePrompt, { type: 'choice' }>;
+export type ClozeExercise = Extract<ExercisePrompt, { type: 'cloze' }>;
+export type ReorderExercise = Extract<ExercisePrompt, { type: 'reorder' }>;
+export type TranslateExercise = Extract<ExercisePrompt, { type: 'translate' }>;
 
 export type LessonStage = 'theory' | 'practice' | 'result';
 
-// revealed: ответ уже проверен, правка заблокирована и показан результат.
+export interface ExerciseTextProps {
+  text: string;
+  kind?: 'choice' | 'translate' | 'translation';
+}
+
 export interface ExerciseChoiceProps {
   exercise: ChoiceExercise;
-  revealed: boolean;
+  locked: boolean;
+  correctOptionIndex?: number;
 }
 
 export interface ExerciseClozeProps {
   exercise: ClozeExercise;
-  revealed: boolean;
+  locked: boolean;
 }
 
 export interface ExerciseReorderProps {
   exercise: ReorderExercise;
-  revealed: boolean;
+  locked: boolean;
 }
 
 export interface ExerciseTranslateProps {
   exercise: TranslateExercise;
-  revealed: boolean;
+  locked: boolean;
 }
 
 export interface LessonFlowProps {
-  point: GrammarPoint;
+  point: GrammarTheory;
 }
 
 export interface LessonFlowEmits {
@@ -37,7 +42,13 @@ export interface LessonFlowEmits {
 }
 
 export interface LessonPracticeProps {
-  exercises: Exercise[];
+  initialTurn: AttemptTurnDto;
+  submissionPaused?: boolean;
+}
+
+export interface LessonPracticeEmits {
+  finished: [result: LessonResult];
+  recover: [];
 }
 
 export interface LessonFeedbackProps {
@@ -47,4 +58,15 @@ export interface LessonFeedbackProps {
 
 export interface LessonSummaryProps {
   result: LessonResult;
+  manual: boolean;
+  canRepeat: boolean;
+  retryDisabled: boolean;
+  retryPending: boolean;
+}
+
+export interface LessonResetProps {
+  confirming: boolean;
+  disabled: boolean;
+  pending: boolean;
+  error: string;
 }
