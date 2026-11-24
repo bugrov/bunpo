@@ -1,6 +1,7 @@
 import { grammarParamsSchema } from '#shared/schemas/grammar';
+import type { GrammarTheory } from '#shared/types';
 
-export default defineGrammarHandler(async (event) => {
+export default defineGrammarHandler(async (event): Promise<GrammarTheory> => {
   await requireUserSession(event);
 
   const { id } = await getValidatedRouterParams(event, zodValidator(grammarParamsSchema));
@@ -10,5 +11,7 @@ export default defineGrammarHandler(async (event) => {
     throw createError({ statusCode: 404, statusMessage: 'Not Found', message: 'Пункт грамматики не найден' });
   }
 
-  return point;
+  const { exercises: _exercises, ...theory } = point;
+
+  return theory;
 });

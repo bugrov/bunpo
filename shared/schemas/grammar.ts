@@ -1,7 +1,9 @@
 import { z } from 'zod';
+import type { ExerciseAnswer } from '../types';
 import { normalizeAnswer } from '../utils/answer';
 import { BLANK_SOURCE, parseCloze } from '../utils/cloze';
 import { FURIGANA_SOURCE } from '../utils/furigana';
+import { ANSWER_ITEMS_LIMIT, ANSWER_TEXT_LIMIT, PROGRESS_BODY_BYTES } from './progress';
 
 export const LEVELS = ['n5', 'n4', 'n3', 'n2', 'n1'] as const;
 export const REGISTERS = ['neutral', 'polite', 'casual', 'slang', 'written'] as const;
@@ -22,6 +24,14 @@ const FURIGANA_MESSAGE = 'Некорректная разметка фурига
 
 const furiganaText = z.string().min(1).refine(hasValidFurigana, FURIGANA_MESSAGE);
 const plainText = z.string().trim().min(1);
+const answerText = plainText.max(ANSWER_TEXT_LIMIT);
+const answerLengthMessage = 'Ответ на упражнение превышает допустимый размер запроса';
+const jsonBytes = (value: unknown) => new TextEncoder().encode(JSON.stringify(value)).byteLength;
+const fitsAnswerRequest = (answer: ExerciseAnswer) => jsonBytes({
+  requestId: '00000000-0000-4000-8000-000000000000',
+  step: 2_147_483_647,
+  answer,
+}) <= PROGRESS_BODY_BYTES;
 
 export const grammarIdSchema = z.string().regex(/^n[1-5](-[a-z0-9]+)+$/, 'id вида n5-te-kudasai');
 
@@ -49,22 +59,36 @@ const clozeSchema = z.object({
     .refine((text) => new RegExp(BLANK.source).test(text), 'Нужен хотя бы один пропуск {{ответ|вариант}}')
     .refine((text) => hasValidFurigana(text.replace(BLANK, '')), FURIGANA_MESSAGE)
     .refine(
-      (text) => parseCloze(text).every((segment) => segment.kind === 'text' || segment.answers.every((answer) => normalizeAnswer(answer) !== '')),
-      'Все варианты ответа для пропуска должны быть непустыми',
-    ),
+      (text) => parseCloze(text).every((segment) => segment.kind === 'text'
+        || segment.answers.every((answer) => normalizeAnswer(answer) !== '' && answer.trim().length <= ANSWER_TEXT_LIMIT)),
+      `Ответы для пропуска должны быть непустыми и содержать не более ${String(ANSWER_TEXT_LIMIT)} символов`,
+    )
+    .refine((text) => {
+      const blanks = parseCloze(text).filter((segment) => segment.kind === 'blank');
+      if (blanks.length > ANSWER_ITEMS_LIMIT) {
+        return false;
+      }
+      const inputs = blanks.map(({ answers }) => answers.reduce((longest, answer) =>
+        jsonBytes(answer.trim()) > jsonBytes(longest) ? answer.trim() : longest, '',
+      ));
+
+      return fitsAnswerRequest({ type: 'cloze', inputs });
+    }, answerLengthMessage),
   translation: plainText,
 });
 
 const reorderSchema = z.object({
   type: z.literal('reorder'),
-  words: z.array(plainText.refine(hasNoStrayBraces, 'В словах для сборки нет разметки')).min(2),
+  words: z.array(answerText.refine(hasNoStrayBraces, 'В словах для сборки нет разметки'))
+    .min(2).max(ANSWER_ITEMS_LIMIT)
+    .refine((words) => fitsAnswerRequest({ type: 'reorder', words }), answerLengthMessage),
   translation: plainText,
 });
 
 const translateSchema = z.object({
   type: z.literal('translate'),
   prompt: plainText,
-  answers: z.array(plainText).min(1),
+  answers: z.array(answerText.refine((answer) => normalizeAnswer(answer) !== '', 'Нужен непустой ответ')).min(1),
 });
 
 export const exerciseSchema = z.discriminatedUnion('type', [choiceSchema, clozeSchema, reorderSchema, translateSchema]);

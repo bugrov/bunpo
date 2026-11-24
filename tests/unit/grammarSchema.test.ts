@@ -107,6 +107,17 @@ describe('exerciseSchema', () => {
     expect(exerciseSchema.safeParse({ type: 'reorder', words: ['а', '{б|б}'], translation: 'x' }).success).toBe(false);
   });
 
+  it.each([
+    { type: 'reorder', words: Array.from({ length: 33 }, () => '本'), translation: 'x' },
+    { type: 'reorder', words: ['本'.repeat(513), 'です'], translation: 'x' },
+    { type: 'reorder', words: Array.from({ length: 32 }, () => '本'.repeat(512)), translation: 'x' },
+    { type: 'cloze', text: '{{本}}'.repeat(33), translation: 'x' },
+    { type: 'cloze', text: `{{${'本'.repeat(513)}}}`, translation: 'x' },
+    { type: 'translate', prompt: 'x', answers: ['本'.repeat(513)] },
+  ])('отклоняет задание с ответом за пределами контракта API ($type)', (exercise) => {
+    expect(exerciseSchema.safeParse(exercise).success).toBe(false);
+  });
+
   it('translate: ответы из одних пробелов отклоняются', () => {
     expect(exerciseSchema.safeParse({ type: 'translate', prompt: 'x', answers: ['   '] }).success).toBe(false);
   });

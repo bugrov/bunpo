@@ -1,5 +1,5 @@
 import { parseGrammarYaml } from '#shared/utils/grammarYaml';
-import type { GrammarPoint } from '#shared/types';
+import type { GrammarPoint, GrammarSummary } from '#shared/types';
 
 let cache: Promise<GrammarPoint[]> | undefined;
 
@@ -40,4 +40,17 @@ export const loadGrammarPoints = (): Promise<GrammarPoint[]> => {
   });
 
   return cache;
+};
+
+export const toGrammarSummary = ({ id, level, register, status, title, summary }: GrammarPoint): GrammarSummary => ({
+  id, level, register, status, title, summary,
+});
+
+export const requireGrammarPoint = async (id: string) => {
+  const point = (await loadGrammarPoints()).find((item) => item.id === id);
+  if (!point) {
+    throw createError({ statusCode: 404, message: 'Пункт грамматики не найден' });
+  }
+
+  return point;
 };

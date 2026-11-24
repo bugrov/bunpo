@@ -68,7 +68,8 @@ describe('контракт API грамматики с сессией', () => {
     const point = await fetchDetail();
     expect(point.status).toBe(200);
     expect(point.headers.get('Cache-Control')).toBe('private, no-store');
-    expect(point._data).toMatchObject({ id: requestId, exercises: points[1]?.exercises });
+    expect(point._data).toMatchObject({ id: requestId, explanation: points[1]?.explanation });
+    expect(point._data).not.toHaveProperty('exercises');
     expect(requireSession).toHaveBeenCalledTimes(2);
 
     requestId = 'n5-unknown';
