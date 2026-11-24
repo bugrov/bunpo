@@ -78,9 +78,10 @@ FSD-слои внутри `app/components/`, импорты только све�
 6. Предоставь отчёт с фактическим охватом ревью, замечаниями и результатами проверок. Дождись разрешения пользователя на Git commit и push.
 
 ## Контент
+- Методика подготовки уроков и упражнений описана в [bunpo-content](./.agents/skills/bunpo-content/SKILL.md).
 - Пункт грамматики: `id` (неизменяемый), `level` (n5…n1), `register` (neutral | polite | casual | slang | written), `title`, `summary`, `formation`, `explanation` (ru), `examples` (4–6, минимум один диалог), `pitfalls`, `related`, `prerequisites`, `exercises`, `status` (draft | reviewed).
 - Фуригана в разметке `{漢字|かんじ}` (чтение только из каны) показывается компонентом `<UiRuby>`. Настройка хранится в cookie через `useCookie`.
-- Упражнения лежат в том же YAML, что и пункт (ключ `exercises`, минимум 6). Типы: `choice` (`prompt`, `options`, `answerIndex`), `cloze` (`text` с пропусками `{{ответ|вариант2}}`, `translation`), `reorder` (`words` в правильном порядке, `translation`), `translate` (`prompt`, `answers` со списком допустимых ответов). Диалоги в `dialogues` (минимум один).
+- Упражнения лежат в том же YAML, что и пункт (ключ `exercises`, минимум 6). Типы: `choice` (`prompt`, `options`, `answerIndex`), `cloze` (`text` с одним пропуском `{{ответ|вариант2}}`, `translation`), `reorder` (`words` в правильном порядке, `translation`), `translate` (`prompt`, `answers` со списком допустимых ответов). Диалоги в `dialogues` (минимум один).
 - Проверка контента: `pnpm validate:content` (схема, уникальность id, имя файла = id, папка = уровень, ссылки `related`/`prerequisites`, отсутствие циклов).
 - Перечень всех тем и порядок изучения лежит в `content/curriculum.yaml`; перед написанием темы взять следующую `planned` (статусы planned / draft / reviewed, зависимости `prerequisites` стоят в списке выше).
 - Лексика примеров не выше уровня пункта. Тексты Тае Кима, Первовой и Genki не копируются, они только ориентир по темам.
