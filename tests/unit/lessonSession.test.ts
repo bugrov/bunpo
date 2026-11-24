@@ -59,38 +59,17 @@ describe('сессия урока', () => {
     });
   });
 
-  it('неверный ответ возвращает упражнение в конец очереди', () => {
-    let session = createSession(exercises(3));
-    const first = currentExercise(session);
+  it('проходит каждое упражнение один раз и заканчивает тест после пяти ошибок', () => {
+    let session = createSession(exercises(5));
 
-    session = answerCurrent(session, false);
-
-    expect(currentExercise(session)?.index).toBe(1);
-    expect(session.queue.at(-1)?.index).toBe(first?.index);
-    expect(session.queue).toHaveLength(3);
-  });
-
-  it('ошибка считается один раз, сколько бы раз ни ошибались в том же упражнении', () => {
-    let session = createSession(exercises(2));
-
-    session = answerCurrent(session, false);
-    session = answerCurrent(session, true);
-    session = answerCurrent(session, false);
-    session = answerCurrent(session, false);
-    session = answerCurrent(session, true);
+    for (let step = 0; step < 5; step += 1) {
+      expect(currentExercise(session)?.index).toBe(step);
+      session = answerCurrent(session, false);
+    }
 
     expect(isFinished(session)).toBe(true);
-    expect(getResult(session).mistakes).toBe(1);
-    expect(getResult(session).firstTryCorrect).toBe(1);
-  });
-
-  it('если осталось одно упражнение, после ошибки оно остаётся текущим', () => {
-    let session = createSession(exercises(1));
-
-    session = answerCurrent(session, false);
-
-    expect(currentExercise(session)?.index).toBe(0);
-    expect(isFinished(session)).toBe(false);
+    expect(getResult(session)).toMatchObject({ total: 5, firstTryCorrect: 0, mistakes: 5, passed: false, grade: 'again' });
+    expect(answerCurrent(session, true)).toBe(session);
   });
 
   it('answerCurrent не меняет исходную сессию', () => {
@@ -111,21 +90,17 @@ describe('оценка урока', () => {
   const run = (total: number, mistakes: number) => {
     let session = createSession(exercises(total));
 
-    for (let index = 0; index < mistakes; index += 1) {
-      session = answerCurrent(session, false);
+    for (let index = 0; index < total; index += 1) {
+      session = answerCurrent(session, index >= mistakes);
     }
-
-    // сначала ошибочные идут в конец, затем решаем всё правильно
-    while (!isFinished(session)) {
-      session = answerCurrent(session, true);
-    }
+    expect(isFinished(session)).toBe(true);
 
     return getResult(session);
   };
 
   it.each([
     [5, 0, 'good', true],
-    [5, 1, 'hard', true],
+    [5, 1, 'hard', false],
     [5, 2, 'again', false],
     [5, 5, 'again', false],
   ] as const)('урок из %i упражнений, ошибок %i: оценка %s, пройдена %s', (total, mistakes, grade, passed) => {
@@ -135,15 +110,11 @@ describe('оценка урока', () => {
     expect(result.passed).toBe(passed);
   });
 
-  it('порог прохождения ровно 75%: 3 из 4 проходят, 2 из 4 нет', () => {
+  it('для освоения нужны все правильные ответы', () => {
     expect(run(4, 1).accuracy).toBe(0.75);
-    expect(run(4, 1).passed).toBe(true);
-    expect(run(4, 2).passed).toBe(false);
-  });
-
-  it('при большем уроке порог тоже 75%: 6 из 8 проходят, 5 из 8 нет', () => {
-    expect(run(8, 2).passed).toBe(true);
-    expect(run(8, 3).passed).toBe(false);
+    expect(run(4, 1).passed).toBe(false);
+    expect(run(4, 0).passed).toBe(true);
+    expect(run(0, 0).passed).toBe(false);
   });
 });
 

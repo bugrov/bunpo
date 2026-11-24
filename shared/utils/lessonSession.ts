@@ -3,7 +3,7 @@ import type { Exercise, LessonGrade, LessonResult, LessonSession, QueuedExercise
 
 // Сколько упражнений в мини-тесте и какая доля верных с первой попытки нужна, чтобы тема считалась пройденной.
 export const LESSON_SIZE = 5;
-export const PASS_THRESHOLD = 0.75;
+export const PASS_THRESHOLD = 1;
 
 // Выбор упражнений для урока: типы чередуются, чтобы не было пяти однотипных подряд.
 export const pickExercises = (pool: readonly Exercise[], count: number, rng: Rng = Math.random): Exercise[] => {
@@ -41,8 +41,7 @@ export const currentExercise = (session: LessonSession): QueuedExercise | undefi
 
 export const isFinished = (session: LessonSession): boolean => session.queue.length === 0;
 
-// Фиксирует ответ на текущее упражнение. Результат первой попытки запоминается один раз;
-// неверное упражнение уходит в конец очереди и будет задано снова.
+// Каждый ответ завершает текущее упражнение, а первый результат сохраняется для оценки.
 export const answerCurrent = (session: LessonSession, correct: boolean): LessonSession => {
   const [head, ...rest] = session.queue;
 
@@ -52,7 +51,7 @@ export const answerCurrent = (session: LessonSession, correct: boolean): LessonS
 
   const firstAttempt = head.index in session.firstAttempt ? session.firstAttempt : { ...session.firstAttempt, [head.index]: correct };
 
-  return { ...session, queue: correct ? rest : [...rest, head], firstAttempt };
+  return { ...session, queue: rest, firstAttempt };
 };
 
 const gradeFor = (mistakes: number): LessonGrade => {
@@ -60,7 +59,7 @@ const gradeFor = (mistakes: number): LessonGrade => {
     return 'good';
   }
 
-  return mistakes === 1 ? 'hard' : 'again';
+  return mistakes > 1 ? 'again' : 'hard';
 };
 
 export const getResult = (session: LessonSession): LessonResult => {

@@ -2,6 +2,9 @@
   "name": "bunpo",
   "type": "module",
   "private": true,
+  "engines": {
+    "node": "24.x"
+  },
   "scripts": {
     "build": "nuxt build",
     "dev": "nuxt dev",
@@ -14,9 +17,11 @@
     "lint:style": "stylelint \"app/**/*.{css,scss,vue}\"",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:db": "playwright test --config config/playwrightDb.ts",
     "validate:content": "vitest run tests/unit/content.test.ts tests/unit/grammarSchema.test.ts",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate"
+    "db:migrate": "drizzle-kit migrate",
+    "db:migrate:test": "drizzle-kit migrate --config config/drizzleTest.ts"
   },
   "dependencies": {
     "@lucide/vue": "^1.77.0",
@@ -29,6 +34,7 @@
     "nuxt-auth-utils": "^0.6.0",
     "reka-ui": "^2.11.0",
     "tailwind-merge": "^3.7.0",
+    "ts-fsrs": "6.0.1",
     "vue": "^3.5.44",
     "vue-router": "^5.4.0",
     "wanakana": "^5.3.1",
@@ -42,6 +48,7 @@
     "@stylistic/eslint-plugin": "^5.10.0",
     "@tailwindcss/postcss": "4.3.3",
     "@vue/test-utils": "^2.5.1",
+    "dotenv": "17.4.2",
     "drizzle-kit": "^0.31.11",
     "eslint": "^10.13.0",
     "happy-dom": "^21.0.4",
