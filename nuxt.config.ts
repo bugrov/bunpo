@@ -4,6 +4,7 @@ import { tailwindReference } from './config/tailwindReference';
 
 // Прямые слэши нужны Tailwind на Windows тоже.
 const cssEntry = fileURLToPath(new URL('./app/assets/css/main.css', import.meta.url)).replaceAll('\\', '/');
+const playwrightRun = process.env.BUNPO_PLAYWRIGHT_RUN;
 
 // https://nuxt.com/docs/api/configuration/nuxt-config
 export default defineNuxtConfig({
@@ -35,6 +36,9 @@ export default defineNuxtConfig({
     serverAssets: [{ baseName: 'content', dir: fileURLToPath(new URL('./content', import.meta.url)) }],
   },
   $development: {
+    routeRules: playwrightRun ? {
+      '/api/_auth/session': { headers: { 'x-bunpo-playwright-run': playwrightRun } },
+    } : {},
     hooks: {
       'vite:extend': ({ config }) => {
         // Дополняем стандартные запреты Vite. YAML выдаёт только Nitro после проверки сессии.

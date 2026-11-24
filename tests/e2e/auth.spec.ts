@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { deleteUserByEmail, hasDatabase, uniqueEmail } from './helpers/users';
+import { deleteUserByEmail, uniqueEmail } from './helpers/users';
 
 const PASSWORD = 'correct-horse-battery';
 
@@ -53,7 +53,9 @@ test.describe('закрытые страницы без базы', () => {
     await page.route('**/api/_auth/session', (route) => route.fulfill({
       json: { user: { id: 'test-user', displayName: 'Ученик' } },
     }));
-    await page.route('**/api/grammar', (route) => route.fulfill({ json: [] }));
+    await page.route('**/api/progress', (route) => route.fulfill({
+      json: { counts: { learned: 0, due: 0, inProgress: 0 }, topics: {}, dueTopics: [], nextReview: null },
+    }));
 
     await page.goto('/');
 
@@ -81,9 +83,7 @@ test.describe('закрытые страницы без базы', () => {
   });
 });
 
-test.describe('авторизация с базой', () => {
-  test.skip(!hasDatabase, 'нужна база: задайте NUXT_DATABASE_URL');
-
+test.describe('авторизация с базой', { tag: '@db' }, () => {
   test('регистрация, сессия переживает перезагрузку, выход', async ({ page }) => {
     const email = uniqueEmail();
 

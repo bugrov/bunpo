@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
-import { deleteUserByEmail, hasDatabase, uniqueEmail } from './helpers/users';
+import { deleteUserByEmail, uniqueEmail } from './helpers/users';
 
 const grammarList = '/api/grammar';
 const grammarPoint = '/api/grammar/n5-wa-desu';
@@ -34,8 +34,7 @@ test('API грамматики отклоняет гостя до выдачи �
   expect(new Set(errors).size).toBe(1);
 });
 
-test('с действующей сессией API возвращает грамматику без общего кэша', async ({ request, playwright, baseURL }) => {
-  test.skip(!hasDatabase, 'нужна подтверждённая тестовая база');
+test('с действующей сессией API возвращает грамматику без общего кэша', { tag: '@db' }, async ({ request, playwright, baseURL }) => {
   const email = uniqueEmail();
   const guest = await playwright.request.newContext({ baseURL });
 
@@ -61,7 +60,9 @@ test('с действующей сессией API возвращает грам
     const point = await request.get(grammarPoint);
     expect(point.status()).toBe(200);
     expect(point.headers()['cache-control']).toBe('private, no-store');
-    expect(await point.json()).toEqual(expect.objectContaining({ id: 'n5-wa-desu', exercises: expect.any(Array) }));
+    const theory: unknown = await point.json();
+    expect(theory).toEqual(expect.objectContaining({ id: 'n5-wa-desu', explanation: expect.any(String) }));
+    expect(theory).not.toHaveProperty('exercises');
 
     for (const [path, status] of [[unknownPoint, 404], [invalidPoint, 400]] as const) {
       const error = await request.get(path);
