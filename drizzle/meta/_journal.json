@@ -15,6 +15,13 @@
       "when": 1795389849906,
       "tag": "0001_review_progress",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795986161593,
+      "tag": "0002_grammar_favorites",
+      "breakpoints": true
     }
   ]
 }

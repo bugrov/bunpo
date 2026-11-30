@@ -12,6 +12,15 @@ export const users = pgTable('users', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 });
 
+export const grammarFavorites = pgTable(
+  'grammar_favorites',
+  {
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    grammarId: text('grammar_id').notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.grammarId] })],
+);
+
 export const reviewState = pgTable(
   'review_state',
   {
