@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { attemptStartSchema, progressGenerationSchema } from '../../shared/schemas/progress';
 import type { AttemptTurnDto, GrammarSummary, GrammarTheory, ProgressDto, TopicProgressDto } from '../../shared/types';
+import { grammarCatalog } from './helpers/grammar';
 
 const topic: GrammarSummary = {
   id: 'n5-test', level: 'n5', status: 'reviewed', register: 'neutral', title: 'Учебная тема', summary: 'Описание',
@@ -25,7 +26,7 @@ const summary = (state: TopicProgressDto): ProgressDto => ({
 const session = { user: { id: 'test-user', displayName: 'Ученик' } };
 const installLesson = async (page: Page, state: () => TopicProgressDto, lesson = theory) => {
   await page.route('**/api/_auth/session', (route) => route.fulfill({ json: session }));
-  await page.route('**/api/grammar', (route) => route.fulfill({ json: [topic] }));
+  await page.route('**/api/grammar', (route) => route.fulfill({ json: grammarCatalog([topic], summary(state()).topics) }));
   await page.route('**/api/grammar/n5-test', (route) => route.fulfill({ json: lesson }));
   await page.route('**/api/progress', (route) => route.fulfill({ json: summary(state()) }));
 };

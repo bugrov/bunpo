@@ -1,10 +1,25 @@
 <script setup lang="ts">
 import { ArrowLeft } from '@lucide/vue';
+import { useEventListener } from '@vueuse/core';
 import { ROUTE } from '#shared/routes';
 import type { GrammarTheory } from '#shared/types';
 
 const route = useRoute();
 const id = computed(() => String(route.params.id));
+const { user, fetch: fetchSession } = useUserSession();
+const verifyingSession = ref(false);
+const verifySession = async () => {
+  if (verifyingSession.value) {
+    return;
+  }
+  verifyingSession.value = true;
+  try {
+    await fetchSession();
+  } finally {
+    verifyingSession.value = false;
+  }
+};
+useEventListener('focus', () => { void verifySession(); });
 const { data, status, error } = useFetch<GrammarTheory>(
   () => `/api/grammar/${encodeURIComponent(id.value)}`,
   { key: () => `grammar:${id.value}`, lazy: true },
@@ -35,10 +50,20 @@ const errorMessage = computed(() => {
         />
         Все темы
       </NuxtLink>
-      <FuriganaToggle
-        v-if="status === 'success' && point"
-        class="lesson-page__furigana"
-      />
+      <div
+        v-show="status === 'success' && point"
+        class="lesson-page__actions"
+        :class="{ 'lesson-page__actions--verifying': verifyingSession }"
+      >
+        <FuriganaToggle />
+        <LessonFavorite
+          v-if="user"
+          :key="`${user.id}:${id}`"
+          :grammar-id="id"
+          :user-id="user.id"
+          @session-expired="verifySession()"
+        />
+      </div>
     </header>
     <p
       v-if="status === 'error'"
@@ -51,8 +76,10 @@ const errorMessage = computed(() => {
         <UiRuby :text="point.title" />
       </h1>
       <LessonFlow
-        :key="point.id"
+        v-if="user"
+        :key="`${user.id}:${point.id}`"
         :point="point"
+        :class="{ 'lesson-page__flow--verifying': verifyingSession }"
       />
     </template>
     <p
@@ -77,7 +104,7 @@ const errorMessage = computed(() => {
   @apply mx-auto flex min-h-dvh max-w-3xl flex-col gap-6 px-4 py-6 md:px-8 lg:px-12 lg:py-10;
 
   &__header {
-    @apply flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b pb-3;
+    @apply flex flex-wrap items-start justify-between gap-x-3 gap-y-2 border-b pb-3;
   }
 
   &__back {
@@ -85,8 +112,18 @@ const errorMessage = computed(() => {
       hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring pointer-coarse:min-h-11;
   }
 
-  &__furigana {
-    @apply ml-auto;
+  &__actions {
+    @apply ml-auto flex max-w-full min-w-0 flex-wrap items-start justify-end gap-2;
+
+    &--verifying {
+      @apply invisible;
+    }
+  }
+
+  &__flow {
+    &--verifying {
+      @apply invisible;
+    }
   }
 
   &__title {

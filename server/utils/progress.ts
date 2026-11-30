@@ -1,5 +1,6 @@
 import { and, eq, isNull, sql } from 'drizzle-orm';
-import type { GrammarSummary, LessonResult, ProgressErrorCode } from '../../shared/types';
+import type { CatalogTopicProgress, GrammarSummary, LessonResult, ProgressErrorCode } from '../../shared/types';
+import { getStudyStatus } from '../../shared/utils/studyStatus';
 import { reviewLog, reviewState } from '../db/schema';
 import type { DueTopic, ProgressRow, ProgressTransaction, ReviewLog, ReviewState, TopicProgress } from '../types';
 import { useDb } from './db';
@@ -13,12 +14,16 @@ export class ProgressError extends Error {
 
 const stateOwner = (userId: string, grammarId: string) => and(eq(reviewState.userId, userId), eq(reviewState.grammarId, grammarId));
 
+const getReviewTiming = ({ hasCard, dueAt }: Pick<ProgressRow, 'hasCard' | 'dueAt'>, now: Date) => ({
+  dueAt: hasCard ? dueAt : null,
+  due: hasCard && dueAt !== null && dueAt <= now,
+});
+
 export const toTopicProgress = (row: ProgressRow, now: Date): TopicProgress => ({
   generation: row.generation,
   theoryCompletedAt: row.theoryCompletedAt,
   passedAt: row.passedAt,
-  dueAt: row.hasCard ? row.dueAt : null,
-  due: row.hasCard && row.dueAt !== null && row.dueAt <= now,
+  ...getReviewTiming(row, now),
 });
 
 const compareReviews = (a: Pick<DueTopic, 'topic' | 'dueAt'>, b: Pick<DueTopic, 'topic' | 'dueAt'>) =>
@@ -40,9 +45,10 @@ export const summarizeProgress = (rows: readonly ProgressRow[], catalog: readonl
 
     const progress = toTopicProgress(row, now);
     topics[row.grammarId] = progress;
-    if (progress.passedAt) {
+    const status = getStudyStatus(progress);
+    if (status === 'learned') {
       learned += 1;
-    } else if (progress.theoryCompletedAt) {
+    } else if (status === 'started') {
       inProgress += 1;
     }
     if (progress.dueAt) {
@@ -72,6 +78,23 @@ export const getProgress = async (userId: string, catalog: readonly GrammarSumma
   }).from(reviewState).where(eq(reviewState.userId, userId));
 
   return summarizeProgress(rows, catalog, new Date());
+};
+
+export const getCatalogProgress = async (userId: string): Promise<Map<string, CatalogTopicProgress>> => {
+  const rows = await useDb().select({
+    grammarId: reviewState.grammarId,
+    theoryCompletedAt: reviewState.theoryCompletedAt,
+    passedAt: reviewState.passedAt,
+    dueAt: reviewState.dueAt,
+    hasCard: sql<boolean>`${reviewState.card} IS NOT NULL`,
+  }).from(reviewState).where(eq(reviewState.userId, userId));
+  const now = new Date();
+
+  return new Map(rows.map((row) => [row.grammarId, {
+    theoryCompletedAt: row.theoryCompletedAt?.toISOString() ?? null,
+    passedAt: row.passedAt?.toISOString() ?? null,
+    due: getReviewTiming(row, now).due,
+  }]));
 };
 
 export const lockProgress = async (tx: ProgressTransaction, userId: string, grammarId: string) => {

@@ -36,6 +36,14 @@ const fitsAnswerRequest = (answer: ExerciseAnswer) => jsonBytes({
 export const grammarIdSchema = z.string().regex(/^n[1-5](-[a-z0-9]+)+$/, 'id вида n5-te-kudasai');
 
 export const grammarParamsSchema = z.object({ id: grammarIdSchema });
+export const grammarFavoriteSchema = z.strictObject({ favorite: z.boolean() });
+export const studyStatusSchema = z.enum(['fresh', 'started', 'learned']);
+export const grammarCatalogQuerySchema = z.strictObject({
+  level: z.enum(LEVELS).optional(),
+  studyStatus: studyStatusSchema.optional(),
+  favoritesOnly: z.enum(['true', 'false']).transform((value) => value === 'true').optional(),
+  after: grammarIdSchema.optional(),
+});
 
 const choiceSchema = z
   .object({

@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
+import type { GrammarCatalogResponse } from '../../shared/types';
 import { deleteUserByEmail, uniqueEmail } from './helpers/users';
 
 const grammarList = '/api/grammar';
@@ -47,15 +48,14 @@ test('с действующей сессией API возвращает грам
     const response = await request.get(grammarList);
     expect(response.status()).toBe(200);
     expect(response.headers()['cache-control']).toBe('private, no-store');
-    const list = (await response.json()) as { id: string; level: string; title: string }[];
+    const catalog = (await response.json()) as GrammarCatalogResponse;
+    const list = catalog.items.map(({ topic }) => topic);
     expect(list.length).toBeGreaterThanOrEqual(3);
     expect(list[0]).toEqual(
       expect.objectContaining({ id: expect.any(String), level: expect.any(String), title: expect.any(String) }),
     );
     expect(list[0]).not.toHaveProperty('exercises');
-    const levels = list.map((item) => item.level);
-    expect(levels).toEqual([...levels].sort((a, b) => b.localeCompare(a)));
-    expect(list.map((item) => item.id).slice(0, 2)).toEqual(['n5-te-kudasai', 'n5-wa-desu']);
+    expect(list.map((item) => item.id).slice(0, 2)).toEqual(['n5-wa-desu', 'n5-te-kudasai']);
 
     const point = await request.get(grammarPoint);
     expect(point.status()).toBe(200);

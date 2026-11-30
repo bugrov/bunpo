@@ -19,7 +19,7 @@ describe('контракт API грамматики с сессией', () => {
     vi.unstubAllGlobals();
   });
 
-  it('возвращает список, тему и безопасные ошибки без БД', async () => {
+  it('возвращает тему и безопасные ошибки без БД', async () => {
     const readPoint = (file: string) => parseGrammarYaml(readFileSync(
       join(import.meta.dirname, '../../content/grammar', `${file}.yaml`),
       'utf8',
@@ -49,17 +49,9 @@ describe('контракт API грамматики с сессией', () => {
     vi.stubGlobal('zodValidator', zodValidator);
     const { defineGrammarHandler } = await import('../../server/utils/grammarHandler');
     vi.stubGlobal('defineGrammarHandler', defineGrammarHandler);
-    const { default: list } = await import('../../server/api/grammar/index.get');
     const { default: detail } = await import('../../server/api/grammar/[id].get');
 
-    registerEndpoint('/api/test-grammar-list', (event) => list(event));
     registerEndpoint('/api/test-grammar-detail', (event) => detail(event));
-
-    const summaries = await $fetch.raw<unknown[], '/api/test-grammar-list'>('/api/test-grammar-list');
-    expect(summaries.status).toBe(200);
-    expect(summaries.headers.get('Cache-Control')).toBe('private, no-store');
-    expect(summaries._data).toMatchObject([{ id: 'n5-te-kudasai' }, { id: 'n5-wa-desu' }, { id: 'n4-chau' }]);
-    expect(summaries._data?.[0]).not.toHaveProperty('exercises');
 
     requestId = 'n5-wa-desu';
     const fetchDetail = () => $fetch.raw<unknown, '/api/test-grammar-detail'>(
@@ -70,7 +62,7 @@ describe('контракт API грамматики с сессией', () => {
     expect(point.headers.get('Cache-Control')).toBe('private, no-store');
     expect(point._data).toMatchObject({ id: requestId, explanation: points[1]?.explanation });
     expect(point._data).not.toHaveProperty('exercises');
-    expect(requireSession).toHaveBeenCalledTimes(2);
+    expect(requireSession).toHaveBeenCalledTimes(1);
 
     requestId = 'n5-unknown';
     const unknown = await fetchDetail();
@@ -83,6 +75,6 @@ describe('контракт API грамматики с сессией', () => {
     expect(bad.status).toBe(400);
     expect(bad.headers.get('Cache-Control')).toBe('private, no-store');
     expect(bad._data).toEqual({ statusCode: 400, message: 'Некорректный адрес урока' });
-    expect(loadPoints).toHaveBeenCalledTimes(3);
+    expect(loadPoints).toHaveBeenCalledTimes(2);
   });
 });

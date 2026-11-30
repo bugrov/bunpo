@@ -37,6 +37,15 @@ export interface LessonFlowProps {
   point: GrammarTheory;
 }
 
+export interface LessonFavoriteProps {
+  grammarId: string;
+  userId: string;
+}
+
+export interface LessonFavoriteEmits {
+  'session-expired': [];
+}
+
 export interface LessonFlowEmits {
   theoryCompleted: [];
 }

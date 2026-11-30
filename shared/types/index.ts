@@ -1,13 +1,13 @@
 import type { z } from 'zod';
 import type { curriculumEntrySchema } from '../schemas/curriculum';
-import type { exerciseSchema, grammarPointSchema } from '../schemas/grammar';
+import type { exerciseSchema, grammarCatalogQuerySchema, grammarPointSchema, studyStatusSchema } from '../schemas/grammar';
 import type { attemptAnswerSchema, attemptStartSchema, exerciseAnswerSchema } from '../schemas/progress';
 
 export type CurriculumEntry = z.infer<typeof curriculumEntrySchema>;
 export type GrammarPoint = z.infer<typeof grammarPointSchema>;
 export type Exercise = z.infer<typeof exerciseSchema>;
 
-// Краткие данные темы для списков (то, что отдаёт GET /api/grammar).
+// Краткие данные темы для списков.
 export type GrammarSummary = Pick<GrammarPoint, 'id' | 'level' | 'register' | 'status' | 'title' | 'summary'>;
 export type GrammarTheory = Omit<GrammarPoint, 'exercises'>;
 
@@ -32,6 +32,24 @@ export interface TopicProgressDto {
   dueAt: string | null;
   due: boolean;
   generation: number;
+}
+
+export type StudyStatus = z.infer<typeof studyStatusSchema>;
+export type GrammarCatalogQuery = z.infer<typeof grammarCatalogQuerySchema>;
+export type CatalogTopicProgress = Pick<TopicProgressDto, 'theoryCompletedAt' | 'passedAt' | 'due'>;
+
+export interface GrammarCatalogItem {
+  topic: GrammarSummary;
+  progress: CatalogTopicProgress | null;
+  favorite: boolean | null;
+}
+
+export interface GrammarCatalogResponse {
+  items: GrammarCatalogItem[];
+  total: number;
+  hasMore: boolean;
+  nextCursor: string | null;
+  availability: { progress: boolean; favorites: boolean };
 }
 
 export interface ProgressDto {

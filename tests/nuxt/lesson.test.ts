@@ -7,10 +7,13 @@ import { attemptAnswerSchema } from '#shared/schemas/progress';
 import type { AttemptAnswerDto, AttemptTurnDto, ExercisePrompt, GrammarTheory, LessonResult } from '#shared/types';
 
 const { fetchApi, mockRoute } = vi.hoisted(() => ({
-  fetchApi: vi.fn<(path: string, options: { body: unknown }) => unknown>(),
+  fetchApi: vi.fn<(path: string, options: { body: unknown; method: string }) => unknown>(),
   mockRoute: vi.fn(),
 }));
 mockNuxtImport('useRoute', () => mockRoute);
+const account = ref({ id: 'test-user' });
+const refreshSession = vi.fn();
+mockNuxtImport('useUserSession', () => () => ({ user: account, fetch: refreshSession }));
 enableAutoUnmount(afterEach);
 
 const point: GrammarTheory = {
@@ -20,6 +23,8 @@ const point: GrammarTheory = {
 };
 const progressUrl = '/api/progress';
 const theoryUrl = `${progressUrl}/${point.id}/theory`;
+const favoriteUrl = `/api/grammar/${point.id}/favorite`;
+const otherFavoriteUrl = '/api/grammar/n5-other/favorite';
 const startUrl = `${progressUrl}/${point.id}/attempts`;
 const answersUrl = '/api/attempts/attempt/answers';
 const timestamp = '2026-11-23T12:00:00.000Z';
@@ -57,7 +62,7 @@ beforeAll(() => {
         : await new Response(source).json();
 
       try {
-        return await fetchApi(path, { body });
+        return await fetchApi(path, { body, method });
       } catch (error) {
         event.node.res.statusCode = error instanceof Error && 'statusCode' in error && typeof error.statusCode === 'number'
           ? error.statusCode
@@ -70,6 +75,9 @@ beforeAll(() => {
 
   mockEndpoint('/api/grammar/n5-test', 'GET');
   mockEndpoint('/api/grammar/n5-other', 'GET');
+  mockEndpoint(favoriteUrl, 'GET');
+  mockEndpoint(favoriteUrl, 'PUT');
+  mockEndpoint(otherFavoriteUrl, 'GET');
   mockEndpoint(progressUrl, 'GET');
   mockEndpoint(theoryUrl, 'PUT');
   mockEndpoint(startUrl, 'POST');
@@ -78,6 +86,9 @@ beforeAll(() => {
 
 beforeEach(() => {
   fetchApi.mockReset();
+  account.value = { id: 'test-user' };
+  refreshSession.mockReset();
+  refreshSession.mockResolvedValue(undefined);
 });
 
 describe('словарные подсказки', () => {
@@ -120,6 +131,9 @@ describe('LessonPage', () => {
           return point;
         case '/api/grammar/n5-other':
           return other;
+        case favoriteUrl:
+        case otherFavoriteUrl:
+          return { favorite: false };
         case progressUrl:
           return started;
         case startUrl:
@@ -133,7 +147,7 @@ describe('LessonPage', () => {
       expect(wrapper.get('h1').text()).toBe(point.title);
     });
     const start = await waitForButton(wrapper, 'Начать практику');
-    expect(fetchApi.mock.calls.map(([path]) => path)).toEqual(['/api/grammar/n5-test', progressUrl]);
+    expect(fetchApi.mock.calls.map(([path]) => path).filter((path) => path !== favoriteUrl)).toEqual(['/api/grammar/n5-test', progressUrl]);
     await start.trigger('click');
     await vi.waitFor(() => {
       expect(fetchApi.mock.lastCall?.[0]).toBe(startUrl);
@@ -147,6 +161,148 @@ describe('LessonPage', () => {
     await flushPromises();
     expect(wrapper.find('progress').exists()).toBe(false);
     await waitForButton(wrapper, 'Начать практику');
+  });
+});
+
+describe('избранное в уроке', () => {
+  const other = { ...point, id: 'n5-other', title: 'Другая тема' };
+  const bookmark = 'button[aria-label="Избранное"]';
+  const mockLesson = (onFavorite: (path: string, method: string) => unknown) => {
+    const route = reactive({ params: { id: point.id } });
+    mockRoute.mockReturnValue(route);
+    fetchApi.mockImplementation((path, { method }) => {
+      switch (path) {
+        case '/api/grammar/n5-test':
+          return point;
+        case '/api/grammar/n5-other':
+          return other;
+        case progressUrl:
+          return started;
+        case favoriteUrl:
+        case otherFavoriteUrl:
+          return onFavorite(path, method);
+        default:
+          throw new Error(`Неожиданный API ${path}`);
+      }
+    });
+
+    return route;
+  };
+  const expectFavorite = (wrapper: VueWrapper, favorite: boolean) => vi.waitFor(() => {
+    expect(wrapper.get(bookmark).attributes('aria-pressed')).toBe(String(favorite));
+  });
+  const writes = () => fetchApi.mock.calls.filter(([path, { method }]) => path === favoriteUrl && method === 'PUT').map(([, { body }]) => body);
+
+  it.each([true, false])('показывает серверное состояние закладки %s в шапке урока', async (favorite) => {
+    mockLesson(() => ({ favorite }));
+    const wrapper = await mountSuspended(LessonPage);
+    await expectFavorite(wrapper, favorite);
+    expect(wrapper.get('header').get(bookmark).element.closest('a')).toBeNull();
+    expect(wrapper.get('h1').text()).toBe(point.title);
+  });
+
+  it('загружает теорию и оставляет практику доступной до ответа избранного и после его ошибки', async () => {
+    const read = Promise.withResolvers<{ favorite: boolean }>();
+    let response = read.promise;
+    const route = mockLesson(() => response);
+    const wrapper = await mountSuspended(LessonPage);
+    await waitForButton(wrapper, 'Начать практику');
+    expect(wrapper.get('h1').text()).toBe(point.title);
+    const unknown = wrapper.get('button[aria-label="Избранное недоступно"]');
+    expect(unknown.attributes('aria-pressed')).toBeUndefined();
+    expect(unknown.attributes('aria-busy')).toBe('true');
+    expect(unknown.attributes('disabled')).toBeDefined();
+
+    read.reject(new Error('Избранное недоступно'));
+    await vi.waitFor(() => {
+      expect(unknown.attributes('aria-busy')).toBeUndefined();
+    });
+    const header = wrapper.get('header');
+    expect(header.text()).not.toMatch(/Избранное недоступно|Повторить загрузку/);
+    expect(unknown.attributes('title')).toBe('Избранное недоступно');
+    expect(unknown.attributes('aria-pressed')).toBeUndefined();
+    await waitForButton(wrapper, 'Начать практику');
+    response = Promise.resolve({ favorite: true });
+    route.params.id = other.id;
+    await vi.waitFor(() => {
+      expect(wrapper.get('h1').text()).toBe(other.title);
+    });
+    route.params.id = point.id;
+    await vi.waitFor(() => {
+      expect(wrapper.get('h1').text()).toBe(point.title);
+    });
+    await expectFavorite(wrapper, true);
+    expect(fetchApi.mock.calls.filter(([path]) => path === favoriteUrl)).toHaveLength(2);
+  });
+
+  it('блокирует повторный PUT, повторяет исходное значение при сбое и затем удаляет закладку', async () => {
+    const first = Promise.withResolvers<{ favorite: boolean }>();
+    let response = first.promise;
+    mockLesson((_path, method) => method === 'PUT' ? response : { favorite: false });
+    const wrapper = await mountSuspended(LessonPage);
+    await expectFavorite(wrapper, false);
+    const star = wrapper.get(bookmark);
+    const click = star.trigger('click');
+    await star.trigger('click');
+    await click;
+    await vi.waitFor(() => {
+      expect(writes()).toEqual([{ favorite: true }]);
+      expect(star.attributes('aria-disabled')).toBe('true');
+      expect(star.attributes('disabled')).toBeUndefined();
+    });
+
+    first.reject(new Error('Ответ потерян'));
+    const retry = await vi.waitFor(() => wrapper.get('button[aria-label="Повторить изменение избранного"]'));
+    expect(retry.attributes('aria-pressed')).toBeUndefined();
+    expect(wrapper.text()).toContain('Не удалось подтвердить изменение избранного');
+    response = Promise.resolve({ favorite: true });
+    await retry.trigger('click');
+    await expectFavorite(wrapper, true);
+
+    response = Promise.resolve({ favorite: false });
+    await wrapper.get(bookmark).trigger('click');
+    await expectFavorite(wrapper, false);
+    expect(writes()).toEqual([{ favorite: true }, { favorite: true }, { favorite: false }]);
+  });
+
+  it.each(['GET', 'PUT'])('игнорирует запоздалый %s после смены темы', async (pendingMethod) => {
+    const old = Promise.withResolvers<{ favorite: boolean }>();
+    const route = mockLesson((path, method) => path === favoriteUrl && method === pendingMethod ? old.promise : { favorite: false });
+    const wrapper = await mountSuspended(LessonPage);
+    if (pendingMethod === 'PUT') {
+      await expectFavorite(wrapper, false);
+      await wrapper.get(bookmark).trigger('click');
+    }
+    await vi.waitFor(() => {
+      expect(fetchApi).toHaveBeenCalledWith(favoriteUrl, expect.objectContaining({ method: pendingMethod }));
+    });
+    route.params.id = other.id;
+    await vi.waitFor(() => {
+      expect(wrapper.get('h1').text()).toBe(other.title);
+    });
+    await expectFavorite(wrapper, false);
+    old.resolve({ favorite: true });
+    await flushPromises();
+    expect(wrapper.get(bookmark).attributes('aria-pressed')).toBe('false');
+  });
+
+  it('при смене аккаунта на той же теме отклоняет старый ответ закладки', async () => {
+    const first = Promise.withResolvers<{ favorite: boolean }>();
+    mockLesson(() => account.value.id === 'test-user' ? first.promise : { favorite: false });
+    refreshSession.mockImplementationOnce(() => {
+      account.value = { id: 'new-user' };
+
+      return Promise.resolve();
+    });
+    const wrapper = await mountSuspended(LessonPage);
+    await waitForButton(wrapper, 'Начать практику');
+    window.dispatchEvent(new Event('focus'));
+    await expectFavorite(wrapper, false);
+    first.resolve({ favorite: true });
+    await flushPromises();
+    expect(wrapper.get(bookmark).attributes('aria-pressed')).toBe('false');
+    expect(refreshSession).toHaveBeenCalledTimes(1);
+    expect(fetchApi.mock.calls.filter(([path]) => path === favoriteUrl)).toHaveLength(2);
   });
 });
 

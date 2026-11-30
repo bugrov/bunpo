@@ -8,6 +8,11 @@ export type ReviewState = typeof schema.reviewState.$inferSelect;
 export type ReviewLog = typeof schema.reviewLog.$inferSelect;
 export type ProgressTransaction = Parameters<Parameters<NeonDatabase<typeof schema>['transaction']>[0]>[0];
 
+export interface GrammarCatalogSnapshot {
+  topics: readonly GrammarSummary[];
+  positionById: ReadonlyMap<string, number>;
+}
+
 export type ProgressRow = Pick<ReviewState, 'grammarId' | 'generation' | 'theoryCompletedAt' | 'passedAt' | 'dueAt' | 'reviewRevision'> & { hasCard: boolean };
 export type TopicProgress = Omit<ProgressRow, 'grammarId' | 'reviewRevision' | 'hasCard'> & { due: boolean };
 export type DueTopic = Pick<ProgressRow, 'generation' | 'reviewRevision'> & { dueAt: Date; topic: GrammarSummary };

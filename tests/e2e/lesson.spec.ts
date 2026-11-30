@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { grammarFavoriteSchema } from '../../shared/schemas/grammar';
 import { attemptAnswerSchema, attemptStartSchema } from '../../shared/schemas/progress';
 import { parseGrammarYaml } from '../../shared/utils/grammarYaml';
 import type { AttemptSubmission, AttemptTurnDto, GrammarSummary, GrammarTheory, ProgressDto } from '../../shared/types';
+import { grammarCatalog } from './helpers/grammar';
 
 const { exercises: _exercises, ...grammar } = parseGrammarYaml(
   readFileSync(new URL('../../content/grammar/n5/n5-wa-desu.yaml', import.meta.url), 'utf8'),
@@ -25,6 +27,56 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/api/_auth/session', (route) => route.fulfill({
     json: { user: { id: 'test-user', displayName: 'Ученик' } },
   }));
+  await page.route('**/api/grammar/n5-wa-desu/favorite', (route) => route.fulfill({ json: { favorite: false } }));
+});
+
+test('закладка в шапке помещается на узком экране и обновляется между уроком и каталогом', async ({ page, isMobile }) => {
+  if (isMobile) {
+    await page.setViewportSize({ width: 320, height: 720 });
+  }
+  let favorite = false;
+  await page.route('**/api/grammar/n5-wa-desu/favorite', (route) => {
+    if (route.request().method() === 'PUT') {
+      ({ favorite } = grammarFavoriteSchema.parse(route.request().postDataJSON()));
+    }
+
+    return route.fulfill({ json: { favorite } });
+  });
+  await page.route('**/api/grammar/n5-wa-desu', (route) => route.fulfill({ json: point }));
+  await page.route('**/api/grammar', (route) => {
+    const catalog = grammarCatalog([topic]);
+
+    return route.fulfill({ json: { ...catalog, items: catalog.items.map((item) => ({ ...item, favorite })) } });
+  });
+  await page.route('**/api/progress', (route) => route.fulfill({
+    json: { topics: {}, counts: { learned: 0, inProgress: 0, due: 0 }, dueTopics: [], nextReview: null },
+  }));
+  await page.goto('/lesson/n5-wa-desu');
+
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible({ timeout: 15_000 });
+  const header = page.locator('main > header');
+  const star = header.getByRole('button', { name: 'Избранное' });
+  await expect(star).toHaveAttribute('aria-pressed', 'false');
+  await expect(header.getByRole('button', { name: /Фуригана/ })).toBeVisible();
+  expect(await header.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  if (isMobile) {
+    const area = await star.boundingBox();
+    expect(area?.width).toBeGreaterThanOrEqual(44);
+    expect(area?.height).toBeGreaterThanOrEqual(44);
+  }
+
+  await star.focus();
+  await page.keyboard.press('Enter');
+  await expect(star).toHaveAttribute('aria-pressed', 'true');
+  await expect(star).toBeFocused();
+  await header.getByRole('link', { name: 'Все темы' }).click();
+  const catalog = page.getByRole('region', { name: 'Темы грамматики' });
+  await expect(catalog.getByRole('button', { name: 'Избранное' })).toHaveAttribute('aria-pressed', 'true');
+  await catalog.getByRole('link').click();
+  await expect(star).toHaveAttribute('aria-pressed', 'true');
+  await star.click();
+  await expect(star).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('словарные подсказки в упражнении помещаются на узком экране', async ({ page }) => {
@@ -77,7 +129,9 @@ test('с экрана «Сегодня» можно открыть катало�
     exercise: { type: 'choice', prompt: `Вопрос ${String(step + 1)}`, options: ['Да', 'Нет'] },
   });
 
-  await page.route('**/api/grammar', (route) => route.fulfill({ json: [topic] }));
+  await page.route('**/api/grammar', (route) => route.fulfill({ json: grammarCatalog([topic], theoryCompleted
+    ? { [point.id]: { theoryCompletedAt: time, passedAt: learned ? time : null, due: false } }
+    : {}) }));
   await page.route('**/api/grammar/n5-wa-desu', (route) => route.fulfill({ json: point }));
   await page.route('**/api/progress', (route) => {
     const progress: ProgressDto = {

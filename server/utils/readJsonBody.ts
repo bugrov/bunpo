@@ -2,13 +2,27 @@ import type { H3Event } from 'h3';
 import type { z } from 'zod';
 
 const h3RawBody = Symbol.for('h3RawBody');
+const hasAdapterBody = (event: H3Event) => {
+  const request = event.node.req;
 
-const readLimitedJson = async (event: H3Event, maxBytes: number): Promise<unknown> => {
+  return h3RawBody in request || Boolean(event.web?.request?.body)
+    || event._requestBody !== undefined || 'rawBody' in request || 'body' in request;
+};
+
+const readLimitedBody = async (event: H3Event, maxBytes: number): Promise<Buffer> => {
   if (Number(getRequestHeader(event, 'content-length')) > maxBytes) {
     throw createError({ statusCode: 413 });
   }
 
   const request = event.node.req;
+  const cached: unknown = Reflect.get(request, h3RawBody);
+  if (Buffer.isBuffer(cached)) {
+    if (cached.byteLength > maxBytes) {
+      throw createError({ statusCode: 413 });
+    }
+
+    return cached;
+  }
   const chunks: Uint8Array[] = [];
   let size = 0;
   const append = (value: unknown) => {
@@ -24,9 +38,7 @@ const readLimitedJson = async (event: H3Event, maxBytes: number): Promise<unknow
   };
 
   // Nuxt может буферизовать тело при чтении сессии. H3 вернёт его из кэша.
-  const hasAdapterBody = h3RawBody in request || Boolean(event.web?.request?.body)
-    || event._requestBody !== undefined || 'rawBody' in request || 'body' in request;
-  const adapted: ReadableStream<unknown> | undefined = hasAdapterBody ? getRequestWebStream(event) : undefined;
+  const adapted: ReadableStream<unknown> | undefined = hasAdapterBody(event) ? getRequestWebStream(event) : undefined;
   if (adapted) {
     const reader = adapted.getReader();
     try {
@@ -46,8 +58,21 @@ const readLimitedJson = async (event: H3Event, maxBytes: number): Promise<unknow
     }
   }
 
+  return Buffer.concat(chunks, size);
+};
+
+export const bufferLimitedRequestBody = async (event: H3Event, maxBytes: number) => {
+  const framing = getRequestHeader(event, 'content-length') ?? getRequestHeader(event, 'transfer-encoding');
+  const hasBody = hasAdapterBody(event) || Boolean(framing);
+  const body = hasBody ? await readLimitedBody(event, maxBytes) : Buffer.alloc(0);
+  // Адаптер Nuxt использует кэш h3 при создании Request для чтения cookie.
+  Object.defineProperty(event.node.req, h3RawBody, { value: body, configurable: true, writable: true });
+};
+
+const readLimitedJson = async (event: H3Event, maxBytes: number): Promise<unknown> => {
+  const body = await readLimitedBody(event, maxBytes);
   try {
-    return JSON.parse(Buffer.concat(chunks, size).toString('utf8')) as unknown;
+    return JSON.parse(body.toString('utf8')) as unknown;
   } catch {
     throw createError({ statusCode: 400 });
   }

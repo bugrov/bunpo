@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { GrammarSummary, GrammarTheory, ProgressDto } from '../../shared/types';
+import { grammarCatalog } from './helpers/grammar';
 
 const session = { user: { id: 'test-user', displayName: 'Ученик' } };
 const empty: ProgressDto = { counts: { learned: 0, due: 0, inProgress: 0 }, topics: {}, dueTopics: [], nextReview: null };
@@ -31,7 +32,7 @@ test('«Сегодня» показывает счётчики и серверн
   await page.route('**/api/grammar', (route) => {
     catalogRequests += 1;
 
-    return route.fulfill({ json: [first, second] });
+    return route.fulfill({ json: grammarCatalog([first, second], current.topics) });
   });
   await page.route('**/api/grammar/n5-zeta', (route) => route.fulfill({ json: theory }));
   await page.route('**/api/progress', async (route) => {

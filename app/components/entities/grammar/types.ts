@@ -1,4 +1,4 @@
-import type { GrammarSummary, GrammarTheory, TopicProgressDto } from '#shared/types';
+import type { CatalogTopicProgress, GrammarSummary, GrammarTheory } from '#shared/types';
 
 export interface GrammarTheoryProps {
   point: GrammarTheory;
@@ -6,6 +6,12 @@ export interface GrammarTheoryProps {
 
 export interface GrammarCardProps {
   topic: GrammarSummary;
-  progress?: Pick<TopicProgressDto, 'theoryCompletedAt' | 'passedAt' | 'due'> | null;
+  progress?: CatalogTopicProgress | null;
   informational?: boolean;
+}
+
+export interface GrammarFavoriteButtonProps {
+  favorite: boolean | null;
+  pending?: boolean;
+  retry?: boolean;
 }
