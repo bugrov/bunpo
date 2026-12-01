@@ -22,7 +22,13 @@ export default defineConfig({
           name: 'nuxt',
           include: ['tests/nuxt/**/*.test.ts'],
           environment: 'nuxt',
-          environmentOptions: { nuxt: { dotenv: { fileName: '.env.example' } } },
+          environmentOptions: {
+            nuxt: {
+              dotenv: { fileName: '.env.example' },
+              // Регистрация worker проверяется в браузере. Виртуальный модуль PWA не загружается в Vitest.
+              overrides: { pwa: { client: { registerPlugin: false } } },
+            },
+          },
         },
       }),
     ],
