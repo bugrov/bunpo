@@ -16,13 +16,13 @@ entries:
   - { id: n5-alternative-question, title: "Как предложить выбор — Aですか、Bですか", level: n5, register: polite, group: "Копула и вопросы", prerequisites: [n5-ka-question], status: reviewed }
   - { id: n5-speech-styles, title: "Как сказать по-простому и вежливо — だ и です", level: n5, register: neutral, group: "Копула и вопросы", prerequisites: [n5-wa-desu, n5-copula-negative-past], status: reviewed }
   - { id: n5-set-phrases, title: "Приветствия и устойчивые вежливые фразы (いただきます, ただいま)", level: n5, register: polite, group: "Копула и вопросы", prerequisites: [n5-wa-desu], status: reviewed }
-  - { id: n5-question-words, title: "Вопросительные слова (何・誰・いつ・どこ・どうして)", level: n5, register: polite, group: "Копула и вопросы", prerequisites: [n5-ka-question], status: planned }
-  - { id: n5-address-forms, title: "Обращение: местоимения и суффиксы さん・くん・ちゃん", level: n5, register: neutral, group: "Копула и вопросы", prerequisites: [n5-wa-desu], status: planned }
+  - { id: n5-question-words, title: "Вопросительные слова (何・誰・いつ・どこ・どうして)", level: n5, register: polite, group: "Копула и вопросы", prerequisites: [n5-ka-question], status: reviewed }
+  - { id: n5-address-forms, title: "Обращение: местоимения и суффиксы さん・くん・ちゃん", level: n5, register: neutral, group: "Копула и вопросы", prerequisites: [n5-wa-desu], status: reviewed }
 
   # ───────────── N5: указательные слова ─────────────
-  - { id: n5-kore-sore-are, title: "これ・それ・あれ・どれ", level: n5, register: neutral, group: "Указательные слова", prerequisites: [n5-wa-desu], status: planned }
-  - { id: n5-kono-sono-ano, title: "この・その・あの・どの", level: n5, register: neutral, group: "Указательные слова", prerequisites: [n5-kore-sore-are], status: planned }
-  - { id: n5-koko-soko-asoko, title: "ここ・そこ・あそこ・どこ", level: n5, register: neutral, group: "Указательные слова", prerequisites: [n5-kore-sore-are], status: planned }
+  - { id: n5-kore-sore-are, title: "これ・それ・あれ・どれ", level: n5, register: neutral, group: "Указательные слова", prerequisites: [n5-wa-desu], status: reviewed }
+  - { id: n5-kono-sono-ano, title: "この・その・あの・どの", level: n5, register: neutral, group: "Указательные слова", prerequisites: [n5-kore-sore-are], status: reviewed }
+  - { id: n5-koko-soko-asoko, title: "ここ・そこ・あそこ・どこ", level: n5, register: neutral, group: "Указательные слова", prerequisites: [n5-kore-sore-are], status: reviewed }
   - { id: n5-kochira-sochira, title: "こちら・そちら・あちら・どちら и разговорные こっち・そっち・あっち・どっち", level: n5, register: polite, group: "Указательные слова", prerequisites: [n5-koko-soko-asoko], status: planned }
 
   # ───────────── N5: частицы ─────────────
