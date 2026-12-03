@@ -23,13 +23,13 @@ entries:
   - { id: n5-kore-sore-are, title: "これ・それ・あれ・どれ", level: n5, register: neutral, group: "Указательные слова", prerequisites: [n5-wa-desu], status: reviewed }
   - { id: n5-kono-sono-ano, title: "この・その・あの・どの", level: n5, register: neutral, group: "Указательные слова", prerequisites: [n5-kore-sore-are], status: reviewed }
   - { id: n5-koko-soko-asoko, title: "ここ・そこ・あそこ・どこ", level: n5, register: neutral, group: "Указательные слова", prerequisites: [n5-kore-sore-are], status: reviewed }
-  - { id: n5-kochira-sochira, title: "こちら・そちら・あちら・どちら и разговорные こっち・そっち・あっち・どっち", level: n5, register: polite, group: "Указательные слова", prerequisites: [n5-koko-soko-asoko], status: planned }
+  - { id: n5-kochira-sochira, title: "こちら・そちら・あちら・どちら и разговорные こっち・そっち・あっち・どっち", level: n5, register: polite, group: "Указательные слова", prerequisites: [n5-koko-soko-asoko], status: reviewed }
 
   # ───────────── N5: частицы ─────────────
-  - { id: n5-wa-vs-ga, title: "Различие は и が", level: n5, register: neutral, group: "Частицы", prerequisites: [n5-wa-desu], status: planned }
-  - { id: n5-particle-mo, title: "も «тоже»", level: n5, register: neutral, group: "Частицы", prerequisites: [n5-wa-desu], status: planned }
-  - { id: n5-particle-no, title: "Притяжательная и определяющая の", level: n5, register: neutral, group: "Частицы", prerequisites: [n5-wa-desu], status: planned }
-  - { id: n5-arimasu-imasu, title: "あります・います — что есть, где находится, у кого есть", level: n5, register: polite, group: "Частицы", prerequisites: [n5-wa-vs-ga], status: planned }
+  - { id: n5-wa-vs-ga, title: "Различие は и が", level: n5, register: neutral, group: "Частицы", prerequisites: [n5-wa-desu], status: reviewed }
+  - { id: n5-particle-mo, title: "も «тоже»", level: n5, register: neutral, group: "Частицы", prerequisites: [n5-wa-desu], status: reviewed }
+  - { id: n5-particle-no, title: "Притяжательная и определяющая の", level: n5, register: neutral, group: "Частицы", prerequisites: [n5-wa-desu], status: reviewed }
+  - { id: n5-arimasu-imasu, title: "あります・います — что есть, где находится, у кого есть", level: n5, register: polite, group: "Частицы", prerequisites: [n5-wa-vs-ga], status: reviewed }
   - { id: n5-spatial-words, title: "Слова места: 上・下・前・後ろ・中・隣", level: n5, register: neutral, group: "Частицы", prerequisites: [n5-arimasu-imasu, n5-particle-no], status: planned }
   - { id: n5-particle-wo, title: "を (прямое дополнение)", level: n5, register: neutral, group: "Частицы", prerequisites: [n5-wa-desu], status: planned }
   - { id: n5-wo-kudasai, title: "〜をください (дайте, пожалуйста)", level: n5, register: polite, group: "Частицы", prerequisites: [n5-particle-wo], status: planned }
