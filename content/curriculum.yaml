@@ -52,11 +52,11 @@ entries:
   - { id: n5-word-order, title: "Порядок слов: что остаётся при слове, а что можно переставить", level: n5, register: neutral, group: "Частицы", prerequisites: [n5-particle-wo, n5-wa-vs-ga, n5-masu-form, n5-particle-de-place, n5-ni-motion], status: reviewed }
   - { id: n5-ellipsis, title: "Что можно опустить в японской реплике", level: n5, register: neutral, group: "Частицы", prerequisites: [n5-word-order, n5-particle-wo, n5-wa-vs-ga], status: reviewed }
   - { id: n5-indefinite-pronouns, title: "Кто-то, что-то, где-то — 誰か・何か・どこか", level: n5, register: neutral, group: "Указательные слова", prerequisites: [n5-question-words, n5-arimasu-imasu, n5-masu-negative-past, n5-ni-motion], status: reviewed }
-  - { id: n5-motion-purpose, title: "Цель движения: 〜に行く / 来る", level: n5, register: neutral, group: "Глаголы: формы", prerequisites: [n5-ni-motion], status: planned }
-  - { id: n5-wo-motion, title: "を с глаголами движения (道を歩く)", level: n5, register: neutral, group: "Глаголы: формы", prerequisites: [n5-ni-motion], status: planned }
-  - { id: n5-masen-ka, title: "〜ませんか (приглашение)", level: n5, register: polite, group: "Желание и приглашение", prerequisites: [n5-masu-form, n5-masu-negative-past, n5-ka-question], status: planned }
-  - { id: n5-mashou, title: "〜ましょう・〜ましょうか — предложить действие или помощь", level: n5, register: polite, group: "Желание и приглашение", prerequisites: [n5-masu-form], status: planned }
-  - { id: n5-tai, title: "〜たい (желание)", level: n5, register: neutral, group: "Желание и приглашение", prerequisites: [n5-masu-form], status: planned }
+  - { id: n5-motion-purpose, title: "Цель движения: 〜に行く / 来る", level: n5, register: neutral, group: "Глаголы: формы", prerequisites: [n5-ni-motion], status: reviewed }
+  - { id: n5-wo-motion, title: "を с глаголами движения (道を歩く)", level: n5, register: neutral, group: "Глаголы: формы", prerequisites: [n5-ni-motion], status: reviewed }
+  - { id: n5-masen-ka, title: "〜ませんか (приглашение)", level: n5, register: polite, group: "Желание и приглашение", prerequisites: [n5-masu-form, n5-masu-negative-past, n5-ka-question], status: reviewed }
+  - { id: n5-mashou, title: "〜ましょう・〜ましょうか — предложить действие или помощь", level: n5, register: polite, group: "Желание и приглашение", prerequisites: [n5-masu-form], status: reviewed }
+  - { id: n5-tai, title: "〜たい (желание)", level: n5, register: neutral, group: "Желание и приглашение", prerequisites: [n5-masu-form], status: reviewed }
   - { id: n5-ga-hoshii, title: "〜が欲しい (хочу что-то)", level: n5, register: neutral, group: "Желание и приглашение", prerequisites: [n5-wa-vs-ga], status: planned }
 
   # ───────────── N5: прилагательные ─────────────
