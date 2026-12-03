@@ -69,11 +69,11 @@ entries:
   - { id: n5-comparison, title: "Сравнение: AはBより〜 / AのほうがBより〜", level: n5, register: neutral, group: "Прилагательные", prerequisites: [n5-i-adjectives, n5-na-adjectives], status: reviewed }
   - { id: n5-superlative, title: "Превосходная степень: 一番", level: n5, register: neutral, group: "Прилагательные", prerequisites: [n5-comparison], status: reviewed }
   - { id: n5-onaji-gurai, title: "同じ・〜と同じ・〜ぐらい (равенство)", level: n5, register: neutral, group: "Прилагательные", prerequisites: [n5-comparison], status: reviewed }
-  - { id: n5-adverb-form, title: "Наречная форма: 〜く / 〜に", level: n5, register: neutral, group: "Прилагательные", prerequisites: [n5-i-adjectives, n5-na-adjectives], status: planned }
-  - { id: n5-suki-kirai, title: "〜が好き / 嫌い / 上手 / 下手", level: n5, register: neutral, group: "Прилагательные", prerequisites: [n5-wa-vs-ga, n5-na-adjectives], status: planned }
-  - { id: n5-ga-description, title: "Описание через が: 髪が長い", level: n5, register: neutral, group: "Прилагательные", prerequisites: [n5-wa-vs-ga, n5-i-adjectives], status: planned }
-  - { id: n5-naru, title: "〜になる・〜くなる (становиться)", level: n5, register: neutral, group: "Прилагательные", prerequisites: [n5-adverb-form], status: planned }
-  - { id: n5-suru-ni, title: "〜にする・〜くする (делать, выбирать)", level: n5, register: neutral, group: "Прилагательные", prerequisites: [n5-naru], status: planned }
+  - { id: n5-adverb-form, title: "Наречная форма: 〜く / 〜に", level: n5, register: neutral, group: "Прилагательные", prerequisites: [n5-i-adjectives, n5-na-adjectives], status: reviewed }
+  - { id: n5-suki-kirai, title: "〜が好き / 嫌い / 上手 / 下手", level: n5, register: neutral, group: "Прилагательные", prerequisites: [n5-wa-vs-ga, n5-na-adjectives], status: reviewed }
+  - { id: n5-ga-description, title: "Описание через が: 髪が長い", level: n5, register: neutral, group: "Прилагательные", prerequisites: [n5-wa-vs-ga, n5-i-adjectives, n5-suki-kirai], status: reviewed }
+  - { id: n5-naru, title: "〜になる・〜くなる (становиться)", level: n5, register: neutral, group: "Прилагательные", prerequisites: [n5-adverb-form], status: reviewed }
+  - { id: n5-suru-ni, title: "〜にする・〜くする (делать, выбирать)", level: n5, register: neutral, group: "Прилагательные", prerequisites: [n5-naru], status: reviewed }
   - { id: n5-yasui-nikui, title: "〜やすい・〜にくい", level: n5, register: neutral, group: "Прилагательные", prerequisites: [n5-masu-form, n5-i-adjectives], status: planned }
   - { id: n5-sugiru, title: "〜すぎる (слишком)", level: n5, register: neutral, group: "Прилагательные", prerequisites: [n5-masu-form, n5-i-adjectives, n5-na-adjectives], status: planned }
 
