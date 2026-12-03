@@ -57,13 +57,13 @@ entries:
   - { id: n5-masen-ka, title: "〜ませんか (приглашение)", level: n5, register: polite, group: "Желание и приглашение", prerequisites: [n5-masu-form, n5-masu-negative-past, n5-ka-question], status: reviewed }
   - { id: n5-mashou, title: "〜ましょう・〜ましょうか — предложить действие или помощь", level: n5, register: polite, group: "Желание и приглашение", prerequisites: [n5-masu-form], status: reviewed }
   - { id: n5-tai, title: "〜たい (желание)", level: n5, register: neutral, group: "Желание и приглашение", prerequisites: [n5-masu-form], status: reviewed }
-  - { id: n5-ga-hoshii, title: "〜が欲しい (хочу что-то)", level: n5, register: neutral, group: "Желание и приглашение", prerequisites: [n5-wa-vs-ga], status: planned }
+  - { id: n5-ga-hoshii, title: "〜が欲しい (хочу что-то)", level: n5, register: neutral, group: "Желание и приглашение", prerequisites: [n5-wa-vs-ga, n5-tai], status: reviewed }
 
   # ───────────── N5: прилагательные ─────────────
-  - { id: n5-i-adjectives, title: "い-прилагательные", level: n5, register: neutral, group: "Прилагательные", prerequisites: [n5-wa-desu], status: planned }
-  - { id: n5-na-adjectives, title: "な-прилагательные", level: n5, register: neutral, group: "Прилагательные", prerequisites: [n5-wa-desu], status: planned }
-  - { id: n5-adjective-conjugation, title: "Спряжение прилагательных: отрицание и прошедшее (い и な)", level: n5, register: neutral, group: "Прилагательные", prerequisites: [n5-i-adjectives, n5-na-adjectives], status: planned }
-  - { id: n5-no-pronoun, title: "の вместо существительного — 私の・赤いの", level: n5, register: neutral, group: "Частицы", prerequisites: [n5-particle-no, n5-i-adjectives, n5-na-adjectives], status: planned }
+  - { id: n5-i-adjectives, title: "い-прилагательные", level: n5, register: neutral, group: "Прилагательные", prerequisites: [n5-wa-desu], status: reviewed }
+  - { id: n5-na-adjectives, title: "な-прилагательные", level: n5, register: neutral, group: "Прилагательные", prerequisites: [n5-wa-desu], status: reviewed }
+  - { id: n5-adjective-conjugation, title: "Спряжение прилагательных: отрицание и прошедшее (い и な)", level: n5, register: neutral, group: "Прилагательные", prerequisites: [n5-i-adjectives, n5-na-adjectives], status: reviewed }
+  - { id: n5-no-pronoun, title: "の вместо существительного — 私の・赤いの", level: n5, register: neutral, group: "Частицы", prerequisites: [n5-particle-no, n5-i-adjectives, n5-na-adjectives], status: reviewed }
   - { id: n5-totemo-amari, title: "とても・あまり (степень)", level: n5, register: neutral, group: "Прилагательные", prerequisites: [n5-i-adjectives, n5-na-adjectives], status: planned }
   - { id: n5-degree-adverbs, title: "Наречия степени: すこし・たくさん・もっと・ずっと", level: n5, register: neutral, group: "Прилагательные", prerequisites: [n5-totemo-amari], status: planned }
   - { id: n5-comparison, title: "Сравнение: AはBより〜 / AのほうがBより〜", level: n5, register: neutral, group: "Прилагательные", prerequisites: [n5-i-adjectives, n5-na-adjectives], status: planned }
