@@ -35,11 +35,11 @@ entries:
   - { id: n5-wo-kudasai, title: "〜をください (дайте, пожалуйста)", level: n5, register: polite, group: "Частицы", prerequisites: [n5-particle-wo], status: reviewed }
   - { id: n5-particle-de-place, title: "で: место действия", level: n5, register: neutral, group: "Частицы", prerequisites: [n5-particle-wo], status: reviewed }
   - { id: n5-particle-de-means, title: "で: орудие и транспорт", level: n5, register: neutral, group: "Частицы", prerequisites: [n5-particle-de-place], status: reviewed }
-  - { id: n5-particle-to, title: "と «вместе с» и «и»", level: n5, register: neutral, group: "Частицы", prerequisites: [n5-wa-desu], status: planned }
-  - { id: n5-ya-toka, title: "や・とか (неполное перечисление)", level: n5, register: neutral, group: "Частицы", prerequisites: [n5-particle-to], status: planned }
-  - { id: n5-particle-ga-but, title: "が «но, а»", level: n5, register: polite, group: "Частицы", prerequisites: [n5-wa-vs-ga], status: planned }
-  - { id: n5-yo-ne, title: "よ・ね — как сообщить, подтвердить и откликнуться", level: n5, register: polite, group: "Частицы", prerequisites: [n5-ka-question, n5-speech-styles], status: planned }
-  - { id: n5-o-go-prefix, title: "Вежливые префиксы お и ご", level: n5, register: polite, group: "Частицы", prerequisites: [n5-speech-styles], status: planned }
+  - { id: n5-particle-to, title: "と «вместе с» и «и»", level: n5, register: neutral, group: "Частицы", prerequisites: [n5-wa-desu], status: reviewed }
+  - { id: n5-ya-toka, title: "や・とか (неполное перечисление)", level: n5, register: neutral, group: "Частицы", prerequisites: [n5-particle-to], status: reviewed }
+  - { id: n5-particle-ga-but, title: "が «но, а»", level: n5, register: polite, group: "Частицы", prerequisites: [n5-wa-vs-ga], status: reviewed }
+  - { id: n5-yo-ne, title: "よ・ね — как сообщить, подтвердить и откликнуться", level: n5, register: polite, group: "Частицы", prerequisites: [n5-ka-question, n5-speech-styles], status: reviewed }
+  - { id: n5-o-go-prefix, title: "Вежливые префиксы お и ご", level: n5, register: polite, group: "Частицы", prerequisites: [n5-speech-styles], status: reviewed }
 
   # ───────────── N5: глаголы, формы ます ─────────────
   - { id: n5-verb-groups, title: "Группы глаголов и основы", level: n5, register: neutral, group: "Глаголы: формы", prerequisites: [n5-particle-wo], status: planned }
