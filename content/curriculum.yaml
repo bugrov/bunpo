@@ -47,11 +47,11 @@ entries:
   - { id: n5-masu-negative-past, title: "〜ません・〜ました・〜ませんでした и вопрос 〜ましたか", level: n5, register: polite, group: "Глаголы: формы", prerequisites: [n5-masu-form], status: reviewed }
   - { id: n5-mou-mada, title: "Уже сделали? — もう〜ましたか и まだです", level: n5, register: polite, group: "Глаголы: формы", prerequisites: [n5-masu-negative-past, n5-ka-question], status: reviewed }
   - { id: n5-ni-motion, title: "へ и に с глаголами движения", level: n5, register: neutral, group: "Глаголы: формы", prerequisites: [n5-arimasu-imasu, n5-particle-de-means, n5-masu-negative-past], status: reviewed }
-  - { id: n5-ni-time, title: "に со временем", level: n5, register: neutral, group: "Частицы", prerequisites: [n5-wa-desu, n5-masu-form], status: planned }
-  - { id: n5-kara-made, title: "から・まで (от и до)", level: n5, register: neutral, group: "Частицы", prerequisites: [n5-ni-time], status: planned }
-  - { id: n5-word-order, title: "Порядок слов: что остаётся при слове, а что можно переставить", level: n5, register: neutral, group: "Частицы", prerequisites: [n5-particle-wo, n5-wa-vs-ga, n5-masu-form, n5-particle-de-place, n5-ni-motion], status: planned }
-  - { id: n5-ellipsis, title: "Что можно опустить в японской реплике", level: n5, register: neutral, group: "Частицы", prerequisites: [n5-word-order, n5-particle-wo, n5-wa-vs-ga], status: planned }
-  - { id: n5-indefinite-pronouns, title: "Кто-то, что-то, где угодно — 誰か・何か・どこでも", level: n5, register: neutral, group: "Указательные слова", prerequisites: [n5-question-words, n5-arimasu-imasu, n5-masu-negative-past, n5-ni-motion], status: planned }
+  - { id: n5-ni-time, title: "に со временем", level: n5, register: neutral, group: "Частицы", prerequisites: [n5-wa-desu, n5-masu-form], status: reviewed }
+  - { id: n5-kara-made, title: "から・まで (от и до)", level: n5, register: neutral, group: "Частицы", prerequisites: [n5-ni-time], status: reviewed }
+  - { id: n5-word-order, title: "Порядок слов: что остаётся при слове, а что можно переставить", level: n5, register: neutral, group: "Частицы", prerequisites: [n5-particle-wo, n5-wa-vs-ga, n5-masu-form, n5-particle-de-place, n5-ni-motion], status: reviewed }
+  - { id: n5-ellipsis, title: "Что можно опустить в японской реплике", level: n5, register: neutral, group: "Частицы", prerequisites: [n5-word-order, n5-particle-wo, n5-wa-vs-ga], status: reviewed }
+  - { id: n5-indefinite-pronouns, title: "Кто-то, что-то, где-то — 誰か・何か・どこか", level: n5, register: neutral, group: "Указательные слова", prerequisites: [n5-question-words, n5-arimasu-imasu, n5-masu-negative-past, n5-ni-motion], status: reviewed }
   - { id: n5-motion-purpose, title: "Цель движения: 〜に行く / 来る", level: n5, register: neutral, group: "Глаголы: формы", prerequisites: [n5-ni-motion], status: planned }
   - { id: n5-wo-motion, title: "を с глаголами движения (道を歩く)", level: n5, register: neutral, group: "Глаголы: формы", prerequisites: [n5-ni-motion], status: planned }
   - { id: n5-masen-ka, title: "〜ませんか (приглашение)", level: n5, register: polite, group: "Желание и приглашение", prerequisites: [n5-masu-form, n5-masu-negative-past, n5-ka-question], status: planned }
