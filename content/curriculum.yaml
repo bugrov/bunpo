@@ -74,14 +74,14 @@ entries:
   - { id: n5-ga-description, title: "Описание через が: 髪が長い", level: n5, register: neutral, group: "Прилагательные", prerequisites: [n5-wa-vs-ga, n5-i-adjectives, n5-suki-kirai], status: reviewed }
   - { id: n5-naru, title: "〜になる・〜くなる (становиться)", level: n5, register: neutral, group: "Прилагательные", prerequisites: [n5-adverb-form], status: reviewed }
   - { id: n5-suru-ni, title: "〜にする・〜くする (делать, выбирать)", level: n5, register: neutral, group: "Прилагательные", prerequisites: [n5-naru], status: reviewed }
-  - { id: n5-yasui-nikui, title: "〜やすい・〜にくい", level: n5, register: neutral, group: "Прилагательные", prerequisites: [n5-masu-form, n5-i-adjectives], status: planned }
-  - { id: n5-sugiru, title: "〜すぎる (слишком)", level: n5, register: neutral, group: "Прилагательные", prerequisites: [n5-masu-form, n5-i-adjectives, n5-na-adjectives], status: planned }
+  - { id: n5-yasui-nikui, title: "〜やすい・〜にくい", level: n5, register: neutral, group: "Прилагательные", prerequisites: [n5-masu-form, n5-i-adjectives], status: reviewed }
+  - { id: n5-sugiru, title: "〜すぎる (слишком)", level: n5, register: neutral, group: "Прилагательные", prerequisites: [n5-masu-form, n5-i-adjectives, n5-na-adjectives], status: reviewed }
 
   # ───────────── N5: форма て ─────────────
-  - { id: n5-te-form, title: "Форма て / で", level: n5, register: neutral, group: "Форма て", prerequisites: [n5-verb-groups], status: planned }
+  - { id: n5-te-form, title: "Форма て / で", level: n5, register: neutral, group: "Форма て", prerequisites: [n5-verb-groups], status: reviewed }
   - { id: n5-te-kudasai, title: "〜てください", level: n5, register: polite, group: "Форма て", prerequisites: [n5-te-form], status: reviewed }
-  - { id: n5-te-connect, title: "Соединение действий через て", level: n5, register: neutral, group: "Форма て", prerequisites: [n5-te-form], status: planned }
-  - { id: n5-te-adj-noun, title: "Соединение прилагательных и существительных (〜くて, 〜で)", level: n5, register: neutral, group: "Форма て", prerequisites: [n5-te-connect, n5-i-adjectives, n5-na-adjectives], status: planned }
+  - { id: n5-te-connect, title: "Соединение действий через て", level: n5, register: neutral, group: "Форма て", prerequisites: [n5-te-form], status: reviewed }
+  - { id: n5-te-adj-noun, title: "Соединение прилагательных и существительных (〜くて, 〜で)", level: n5, register: neutral, group: "Форма て", prerequisites: [n5-te-connect, n5-i-adjectives, n5-na-adjectives], status: reviewed }
   - { id: n5-te-imasu-progress, title: "〜ています — что делаем сейчас или чем занимаемся регулярно", level: n5, register: polite, group: "Форма て", prerequisites: [n5-te-form], status: planned }
   - { id: n5-te-imasu-state, title: "〜ています: состояние и результат", level: n5, register: polite, group: "Форма て", prerequisites: [n5-te-imasu-progress], status: planned }
   - { id: n5-te-mo-ii, title: "〜てもいいです (можно)", level: n5, register: polite, group: "Форма て", prerequisites: [n5-te-form], status: planned }
