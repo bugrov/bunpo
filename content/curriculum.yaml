@@ -82,11 +82,11 @@ entries:
   - { id: n5-te-kudasai, title: "〜てください", level: n5, register: polite, group: "Форма て", prerequisites: [n5-te-form], status: reviewed }
   - { id: n5-te-connect, title: "Соединение действий через て", level: n5, register: neutral, group: "Форма て", prerequisites: [n5-te-form], status: reviewed }
   - { id: n5-te-adj-noun, title: "Соединение прилагательных и существительных (〜くて, 〜で)", level: n5, register: neutral, group: "Форма て", prerequisites: [n5-te-connect, n5-i-adjectives, n5-na-adjectives], status: reviewed }
-  - { id: n5-te-imasu-progress, title: "〜ています — что делаем сейчас или чем занимаемся регулярно", level: n5, register: polite, group: "Форма て", prerequisites: [n5-te-form], status: planned }
-  - { id: n5-te-imasu-state, title: "〜ています: состояние и результат", level: n5, register: polite, group: "Форма て", prerequisites: [n5-te-imasu-progress], status: planned }
-  - { id: n5-te-mo-ii, title: "〜てもいいです (можно)", level: n5, register: polite, group: "Форма て", prerequisites: [n5-te-form], status: planned }
-  - { id: n5-te-wa-ikemasen, title: "Как сказать «нельзя» — 〜てはいけません и 〜ちゃだめ", level: n5, register: polite, group: "Форма て", prerequisites: [n5-te-mo-ii], status: planned }
-  - { id: n5-te-sumimasen, title: "〜てすみません (простите, что…)", level: n5, register: polite, group: "Форма て", prerequisites: [n5-te-form], status: planned }
+  - { id: n5-te-imasu-progress, title: "〜ています — что делаем сейчас или чем занимаемся регулярно", level: n5, register: polite, group: "Форма て", prerequisites: [n5-te-form], status: reviewed }
+  - { id: n5-te-imasu-state, title: "〜ています: состояние и результат", level: n5, register: polite, group: "Форма て", prerequisites: [n5-te-imasu-progress], status: reviewed }
+  - { id: n5-te-mo-ii, title: "〜てもいいです (можно)", level: n5, register: polite, group: "Форма て", prerequisites: [n5-te-form], status: reviewed }
+  - { id: n5-te-wa-ikemasen, title: "Как сказать «нельзя» — 〜てはいけません и 〜ちゃだめ", level: n5, register: polite, group: "Форма て", prerequisites: [n5-te-mo-ii], status: reviewed }
+  - { id: n5-te-sumimasen, title: "〜てすみません (простите, что…)", level: n5, register: polite, group: "Форма て", prerequisites: [n5-te-form], status: reviewed }
   - { id: n5-te-kara, title: "〜てから (после того как)", level: n5, register: neutral, group: "Форма て", prerequisites: [n5-te-form], status: planned }
   - { id: n5-mada-te-imasen, title: "まだ〜ていません (ещё не)", level: n5, register: polite, group: "Форма て", prerequisites: [n5-te-imasu-progress, n5-mou-mada], status: planned }
 
